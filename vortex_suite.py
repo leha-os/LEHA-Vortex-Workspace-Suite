@@ -11,7 +11,7 @@ Architecture:
 - Context-Aware Quick Shell (F9 / F10)
 - macOS/iOS Retina Studio UI (Bilingual EN/VI, Dark/Light)
 
-License: MIT License - Copyright (c) 2026 Le Ha
+License: Apache License 2.0 - Copyright (c) 2026 Le Ha
 Author: Le Ha
 """
 
@@ -585,7 +585,7 @@ def scan_new_handles(visible_now: set[int], seen_ever: set[int], is_window: Call
 # bisect (WindowTopPro off) still crashed, which cleared WindowTopPro
 # and SnapGrid as causes and pointed at the bar core, as did the dumps.
 APP_AUTHOR = "by Le Ha"
-APP_LICENSE = "MIT License - Copyright (c) 2026 Le Ha"
+APP_LICENSE = "Apache License 2.0 - Copyright (c) 2026 Le Ha"
 REG_RUN_KEY = r"Software\Microsoft\Windows\CurrentVersion\Run"
 
 # Win32 Constants
