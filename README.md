@@ -32,4 +32,4 @@ The build script verifies its dependencies before packaging and produces a signe
 
 ## License
 
-MIT License. Copyright (c) 2026 Le Ha.
+Apache License 2.0. Copyright (c) 2026 Le Ha.
