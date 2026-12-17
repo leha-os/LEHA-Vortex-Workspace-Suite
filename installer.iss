@@ -4,7 +4,7 @@
 #define MyAppExeName "LEHA_Vortex_Workspace_Suite.exe"
 
 [Setup]
-AppId={{8F3A2C41-6B7E-4D9A-A1C5-LEHAVORTEX1311}
+AppId={{8F3A2C41-6B7E-4D9A-A1C5-5E9B2D7F1311}
 AppName={#MyAppName}
 AppVersion={#MyAppVersion}
 AppPublisher={#MyAppPublisher}
