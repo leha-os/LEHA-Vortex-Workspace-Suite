@@ -5,11 +5,19 @@ Set-Location -LiteralPath $dir
 Get-Process | Where-Object { $_.ProcessName -match "^python|LEHA Vortex" } | Stop-Process -Force -ErrorAction SilentlyContinue
 Start-Sleep -Milliseconds 300
 
-# Ensure PyInstaller is available
+# Ensure build dependencies exist in the SAME python that builds.
+# A missing Pillow here produces an exe that crashes at startup with
+# "No module named 'PIL'", so verify by importing, not by assuming.
 $ErrorActionPreference = "Continue"
-cmd /c "python -m PyInstaller --version >nul 2>&1"
+cmd /c "python -c \"import sys; print('Build python:', sys.version.split()[0], sys.executable)\""
+cmd /c "python -c \"import PIL, comtypes, PyInstaller\" >nul 2>&1"
 if ($LASTEXITCODE -ne 0) {
-    python -m pip install --quiet pyinstaller
+    Write-Host "Installing missing build dependencies (pillow, comtypes, pyinstaller)..." -ForegroundColor Yellow
+    python -m pip install --quiet pillow comtypes pyinstaller
+    cmd /c "python -c \"import PIL, comtypes, PyInstaller\" >nul 2>&1"
+    if ($LASTEXITCODE -ne 0) {
+        throw "Build dependencies still missing after pip install. Run: python -m pip install pillow comtypes pyinstaller"
+    }
 }
 $ErrorActionPreference = "Stop"
 
@@ -24,6 +32,10 @@ python -m PyInstaller --noconfirm --clean --onefile --windowed `
     --hidden-import "pyvda" `
     --hidden-import "win32com.client" `
     --hidden-import "PIL" `
+    --hidden-import "PIL.Image" `
+    --hidden-import "PIL.ImageDraw" `
+    --hidden-import "PIL.ImageFont" `
+    --hidden-import "PIL.ImageGrab" `
     --hidden-import "comtypes" `
     --collect-all "comtypes" `
     "vortex_suite.py"
@@ -56,14 +68,14 @@ if ($sig.Status -ne "Valid") {
 }
 
 # Publish a clean release in the source folder (Portable Release ZIP & Source Backup ZIP)
-$releaseDir = Join-Path $dir "dist\LEHA_Vortex_Workspace_Suite_v1.3.10_Signed"
+$releaseDir = Join-Path $dir "dist\LEHA_Vortex_Workspace_Suite_v1.3.11_Signed"
 New-Item -ItemType Directory -Force -Path $releaseDir | Out-Null
 Copy-Item -LiteralPath $exePath -Destination $releaseDir -Force
 Copy-Item -LiteralPath (Join-Path $dir "LICENSE") -Destination $releaseDir -Force -ErrorAction SilentlyContinue
 Copy-Item -LiteralPath (Join-Path $dir "README.md") -Destination $releaseDir -Force -ErrorAction SilentlyContinue
 
-$relZip = Join-Path $dir "LEHA_Vortex_Workspace_Suite_v1.3.10_Signed.zip"
-$srcZip = Join-Path $dir "LEHA_Vortex_Workspace_Suite_v1.3.10_Source.zip"
+$relZip = Join-Path $dir "LEHA_Vortex_Workspace_Suite_v1.3.11_Signed.zip"
+$srcZip = Join-Path $dir "LEHA_Vortex_Workspace_Suite_v1.3.11_Source.zip"
 Remove-Item -LiteralPath $relZip, $srcZip -Force -ErrorAction SilentlyContinue
 
 Compress-Archive -Path "$releaseDir\*" -DestinationPath $relZip -CompressionLevel Optimal

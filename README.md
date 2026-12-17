@@ -1,35 +1,40 @@
-# LEHA Vortex Workspace Suite
+# LEHA Vortex Workspace Suite (v1.3.11)
 
 Personal project by Le Ha
 
-A Windows workspace utility that combines FancyZones-style layout slots, a virtual-desktop bar, global window controls and screenshot capture in a single lightweight process. Configuration lives in Vortex Studio, a local web UI served from the app itself.
+
+---
 
 ## Global Shortcuts
 
 | Shortcut | Action |
 | :--- | :--- |
-| `F1` to `F6` (defaults) | Switch the six layout slots; each slot takes its own global shortcut in Studio |
-| `Alt+F6` (default) | Capture the monitor under the cursor to PNG and copy it to the clipboard |
-| `Alt+F8` (default) | Capture a dragged rectangle (region screenshot) |
-| `Alt+F7` (default) | Capture the active window only |
-| `F9` / `F10` | Open PowerShell (standard / administrator) at the active or hovered Explorer folder |
-| `Alt+T` | Toggle Always on Top with a DWM-accurate border highlight |
-| `Alt+Shift+Up` / `Alt+Shift+Down` | Raise or lower active window opacity (20% to 100%) |
-| `Alt+G` | Toggle ghost click-through mode on the active window |
-| `Ctrl+Alt+V` / right-click the bar | Open Vortex Studio (day/night theme) |
-| `Ctrl+Alt+H` | Toggle Desktop Bar visibility |
+| **`F1` .. `F6` (defaults)** | Switch the six FancyZones layout slots; assign a separate global shortcut to each slot in Studio |
+| **`Alt+F6` (default)** | Capture the monitor under the cursor to PNG and copy it to the clipboard; the shortcut is configurable in Studio |
+| **`Alt+F8` (default)** | Capture a dragged rectangle only (region screenshot) |
+| **`Alt+F7` (default)** | Capture the active window only |
+| **`Alt+F9` (default)** | Capture the whole current page: auto-scrolls top to bottom and stitches one tall image (Esc cancels) |
+| **`Alt+F10` (default)** | Batch paste: preview every screenshot in the pending batch, drop the ones you do not need, copy the rest and paste them all at once; mode and options live in Studio under Batch Paste |
+| **`F9`/`F10`** | Open PowerShell (Standard/Administrator) at active or hovered Explorer folder |
+| **`Alt + T`** | Toggle Always On Top + DWM-accurate Border Highlight |
+| **`Alt+Shift+Up/Down`** | Increase/Decrease active window opacity (`20%` – `100%`) |
+| **`Alt + G`** | Toggle Ghost Click-Through Mode on active window |
+| **`Ctrl+Alt+V`**/**Right-Click Bar** | Open **LEHA Vortex Studio** (Day/Night Theme) |
+| **`Ctrl + Alt + H`** | Toggle Desktop Bar visibility |
 
-Hovering a pill zooms it gently and tints it with the hover color (amber `#F59E0B` by default, changeable in Studio under Desktop Bar PRO, Effects & Colors). Hover text defaults to white `#FFFFFF` and is changeable in the same card. Coupled resize (sticky edge) only follows windows on the same monitor. All screenshot shortcuts are configurable in Studio; Studio refuses to save a shortcut that clashes with an existing one.
+Hovering a pill zooms it gently and tints it with the hover color (default amber `#F59E0B`, changeable in Studio → Desktop Bar PRO → Effects & Colors). Hover text defaults to white `#FFFFFF`, changeable in the same card. Coupled resize (Sticky Edge) only follows windows on the same monitor.
 
-## Build
+---
 
-```powershell
+## Build, Code-Sign & Release
+
+~~~powershell
 pip install pillow comtypes pyinstaller
 .\BUILD_AND_SIGN.ps1
-```
+~~~
 
-The build script verifies its dependencies before packaging and produces a signed single-file executable.
+---
 
 ## License
 
-Apache License 2.0. Copyright (c) 2026 Le Ha.
+Released under the **Apache License 2.0** — Copyright (c) 2026 **Le Ha**.
