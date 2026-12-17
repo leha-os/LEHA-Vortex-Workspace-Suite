@@ -25,6 +25,7 @@ jobs:
         run: |
           python -m PyInstaller --noconfirm --clean --onefile --noconsole `
             --name "LEHA_Vortex_Workspace_Suite" `
+            --icon app_icon.ico `
             --add-data "studio_ui.html;." `
             --version-file version_info.txt `
             --manifest vortex.manifest `
@@ -34,6 +35,16 @@ jobs:
         with:
           name: LEHA_Vortex_Workspace_Suite_Windows_EXE
           path: dist/LEHA_Vortex_Workspace_Suite.exe
+          if-no-files-found: error
+      - name: Build Windows installer
+        run: |
+          choco install innosetup -y --no-progress
+          & "C:\Program Files (x86)\Inno Setup 6\ISCC.exe" installer.iss
+      - name: Upload Windows installer artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: LEHA_Vortex_Workspace_Suite_Setup
+          path: dist/LEHA_Vortex_Workspace_Suite_Setup.exe
           if-no-files-found: error
   release:
     if: startsWith(github.ref, 'refs/tags/v')
@@ -50,4 +61,6 @@ jobs:
         with:
           name: LEHA Vortex Workspace Suite ${{ github.ref_name }}
           generate_release_notes: true
-          files: release-files/LEHA_Vortex_Workspace_Suite.exe
+          files: |
+            release-files/LEHA_Vortex_Workspace_Suite.exe
+            release-files/LEHA_Vortex_Workspace_Suite_Setup.exe
