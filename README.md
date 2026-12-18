@@ -1,4 +1,4 @@
-# LEHA Vortex Workspace Suite (v1.3.11)
+# LEHA Vortex Workspace Suite (v1.3.12)
 
 Personal project by Le Ha
 

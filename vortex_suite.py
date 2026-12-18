@@ -1,5 +1,5 @@
 """
-LEHA Vortex Workspace Suite (v1.3.11)
+LEHA Vortex Workspace Suite (v1.3.12)
 Enterprise-Grade Windows 10/11 Workspace & Window Management Engine
 
 Architecture:
@@ -438,7 +438,7 @@ def snap_scope_key(mon_id: str, desk_num: Optional[int] = None) -> str:
     return f"D{n}|{mon_id}"
 
 APP_NAME = "LEHA Vortex Workspace Suite"
-APP_VERSION = "v1.3.11"
+APP_VERSION = "v1.3.12"
 
 HOTKEY_DEFAULTS = {str(i): f"F{i}" for i in range(1, 7)}
 HOTKEY_MODIFIERS = {"CTRL": "ctrl", "CONTROL": "ctrl", "ALT": "alt", "SHIFT": "shift"}
@@ -1077,7 +1077,7 @@ def load_config_data() -> Dict[str, Any]:
                     break
             default_cfg[_key] = _val
         _seen_shot.add(_val)
-    # v1.3.11: the page-capture and batch keys join the same rule. Keys the
+    # v1.3.12: the page-capture and batch keys join the same rule. Keys the
     # user already had win; a colliding new key falls back to a free default.
     for _key, _cands in (("screenshot_hotkey_page", ("Alt+F9", "Alt+F11", "Alt+F12")),
                          ("batch_hotkey", ("Alt+F10", "Alt+F11", "Alt+F12"))):
@@ -2686,6 +2686,21 @@ class LehaVortexSuite:
             def grab() -> Any:
                 return ImageGrab.grab(bbox=bounds, all_screens=True)
 
+            def grab_stable() -> Tuple[Any, List[bytes]]:
+                """Wait out smooth scrolling: grab until two frames match."""
+                frame = grab()
+                sigs = row_signatures(frame)
+                for _wait in range(13):
+                    if aborted():
+                        break
+                    time.sleep(0.15)
+                    next_frame = grab()
+                    next_sigs = row_signatures(next_frame)
+                    if next_sigs == sigs:
+                        return next_frame, next_sigs
+                    frame, sigs = next_frame, next_sigs
+                return frame, sigs
+
             def aborted() -> bool:
                 return bool(user32.GetAsyncKeyState(0x1B) & 0x8000) or user32.GetForegroundWindow() != fg
 
@@ -2699,9 +2714,7 @@ class LehaVortexSuite:
                     cancelled = True
                     return
                 self._wheel_scroll(notches)
-                time.sleep(0.2)
-                frame = grab()
-                sigs = row_signatures(frame)
+                frame, sigs = grab_stable()
                 if sigs == prev_sigs:
                     break
                 prev_sigs = sigs
@@ -2715,11 +2728,23 @@ class LehaVortexSuite:
                 if aborted():
                     cancelled = True
                     return
-                self._wheel_scroll(-notches)
-                time.sleep(0.35)
-                new_frame = grab()
-                new_sigs = row_signatures(new_frame)
-                shift = find_frame_shift(prev_sigs, new_sigs)
+                # Scroll down; if the stitch cannot match, retry shorter
+                # steps instead of giving up mid-page.
+                shift = None
+                new_frame, new_sigs = frame, prev_sigs
+                step = notches
+                for _attempt in range(4):
+                    self._wheel_scroll(-step)
+                    new_frame, new_sigs = grab_stable()
+                    if new_sigs == prev_sigs:
+                        break  # truly at the bottom
+                    shift = find_frame_shift(prev_sigs, new_sigs)
+                    if shift:
+                        break
+                    # Scrolled too far to match: back up, then try half.
+                    self._wheel_scroll(step)
+                    grab_stable()
+                    step = max(1, step // 2)
                 if not shift:
                     break
                 footer = sticky_footer_height(prev_sigs, new_sigs, shift)
