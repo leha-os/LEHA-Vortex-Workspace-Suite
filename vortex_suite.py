@@ -1,5 +1,5 @@
-"""
-LEHA Vortex Workspace Suite (v1.3.12)
+﻿"""
+LEHA Vortex Workspace Suite (v1.3.13)
 Enterprise-Grade Windows 10/11 Workspace & Window Management Engine
 
 Architecture:
@@ -438,9 +438,9 @@ def snap_scope_key(mon_id: str, desk_num: Optional[int] = None) -> str:
     return f"D{n}|{mon_id}"
 
 APP_NAME = "LEHA Vortex Workspace Suite"
-APP_VERSION = "v1.3.12"
+APP_VERSION = "v1.3.13"
 
-HOTKEY_DEFAULTS = {str(i): f"F{i}" for i in range(1, 7)}
+HOTKEY_DEFAULTS = {str(i): f"Alt+{i}" for i in range(1, 7)}
 HOTKEY_MODIFIERS = {"CTRL": "ctrl", "CONTROL": "ctrl", "ALT": "alt", "SHIFT": "shift"}
 HOTKEY_KEYS = {"SPACE": 0x20, "PRINTSCREEN": 0x2C, "PRTSC": 0x2C, "PRTSCN": 0x2C, "UP": 0x26, "DOWN": 0x28}
 
@@ -499,7 +499,7 @@ def slot_hotkey_label(config: Dict[str, Any], slot: str) -> str:
     slot = str(slot)
     parsed = normalized_slot_hotkeys(config).get(slot)
     if parsed is None:
-        return HOTKEY_DEFAULTS.get(slot, "F1")
+        return HOTKEY_DEFAULTS.get(slot, "Alt+1")
     vk, ctrl, alt, shift = parsed
     if 0x70 <= vk <= 0x7B:
         key = f"F{vk - 0x6F}"
@@ -510,7 +510,7 @@ def slot_hotkey_label(config: Dict[str, Any], slot: str) -> str:
     else:
         key = {0x20: "Space", 0x2C: "PrintScreen", 0x26: "Up", 0x28: "Down"}.get(vk, "")
     modifiers = [name for enabled, name in ((ctrl, "Ctrl"), (alt, "Alt"), (shift, "Shift")) if enabled]
-    return "+".join(modifiers + [key]) if key else HOTKEY_DEFAULTS.get(slot, "F1")
+    return "+".join(modifiers + [key]) if key else HOTKEY_DEFAULTS.get(slot, "Alt+1")
 
 
 def match_slot_hotkey(bindings: Dict[str, Tuple[int, bool, bool, bool]], vk: int, ctrl: bool, alt: bool, shift: bool, win: bool) -> Optional[str]:
@@ -881,6 +881,10 @@ dwmapi.DwmGetWindowAttribute.argtypes = [wintypes.HWND, wintypes.DWORD, ctypes.c
 dwmapi.DwmGetWindowAttribute.restype = ctypes.c_long
 user32.keybd_event.argtypes = [wintypes.BYTE, wintypes.BYTE, wintypes.DWORD, ctypes.c_size_t]
 user32.keybd_event.restype = None
+user32.SetWindowDisplayAffinity.argtypes = [wintypes.HWND, wintypes.DWORD]
+user32.SetWindowDisplayAffinity.restype = wintypes.BOOL
+user32.RegisterClipboardFormatW.argtypes = [wintypes.LPCWSTR]
+user32.RegisterClipboardFormatW.restype = wintypes.UINT
 
 
 
@@ -992,19 +996,20 @@ def load_config_data() -> Dict[str, Any]:
         "studio_lang": "vi",
         "modules": {"desktop_bar": True, "quick_shell": True, "always_on_top": True, "snap_grid": True, "screenshot": True},
         "shell_use_wt": True,
+        "aot_show_border": True,
         "aot_border_color": "#ffffff",
         "aot_border_width": 3,
         "ghost_opacity": 0.45,
         "snap_active_slot": "3",
         "snap_monitor_active_slots": {},
-        "slot_hotkeys": {str(i): f"F{i}" for i in range(1, 7)},
+        "slot_hotkeys": {str(i): f"Alt+{i}" for i in range(1, 7)},
         "screenshot_hotkey": "Alt+F6",
         "screenshot_hotkey_region": "Alt+F8",
         "screenshot_hotkey_window": "Alt+F7",
         "screenshot_hotkey_page": "Alt+F9",
         "batch_enabled": True,
         "batch_hotkey": "Alt+F10",
-        "batch_mode": "preview",
+        "batch_mode": "live",
         "batch_expire_minutes": 10,
         "batch_indicator": True,
         "snap_drag_overlay": True,
@@ -1077,7 +1082,7 @@ def load_config_data() -> Dict[str, Any]:
                     break
             default_cfg[_key] = _val
         _seen_shot.add(_val)
-    # v1.3.12: the page-capture and batch keys join the same rule. Keys the
+    # v1.3.13: the page-capture and batch keys join the same rule. Keys the
     # user already had win; a colliding new key falls back to a free default.
     for _key, _cands in (("screenshot_hotkey_page", ("Alt+F9", "Alt+F11", "Alt+F12")),
                          ("batch_hotkey", ("Alt+F10", "Alt+F11", "Alt+F12"))):
@@ -1087,6 +1092,16 @@ def load_config_data() -> Dict[str, Any]:
                     default_cfg[_key] = _cand
                     break
         _seen_shot.add(default_cfg.get(_key))
+    # Migrate legacy F1-F6 default slot hotkeys to Alt+1..Alt+6 once
+    if not default_cfg.get("_migrated_slot_hotkeys_alt"):
+        if default_cfg.get("slot_hotkeys") == {str(i): f"F{i}" for i in range(1, 7)}:
+            default_cfg["slot_hotkeys"] = {str(i): f"Alt+{i}" for i in range(1, 7)}
+        default_cfg["_migrated_slot_hotkeys_alt"] = True
+    # Migrate legacy preview batch mode to instant live-clipboard batch once
+    if not default_cfg.get("_migrated_batch_live"):
+        if default_cfg.get("batch_mode") == "preview":
+            default_cfg["batch_mode"] = "live"
+        default_cfg["_migrated_batch_live"] = True
     default_cfg["autostart"] = is_autostart_enabled()
     return default_cfg
 
@@ -1259,7 +1274,7 @@ class WindowTopProManager:
     def __init__(self, tk_root: tk.Tk, get_cfg_fn: Callable[[], Dict[str, Any]]) -> None:
         self.root = tk_root
         self.get_cfg = get_cfg_fn
-        self.pinned_hwnds: Dict[int, tk.Toplevel] = {}
+        self.pinned_hwnds: Dict[int, Optional[tk.Toplevel]] = {}
         self._border_cache: Dict[int, Tuple[Any, ...]] = {}
         self.window_alphas: Dict[int, int] = {}
         self.ghost_hwnds: set[int] = set()
@@ -1333,12 +1348,32 @@ class WindowTopProManager:
                 user32.SetLayeredWindowAttributes(h, 0, ghost_alpha, LWA_ALPHA)
             else:
                 self.ghost_hwnds.discard(h)
+        if not self.get_cfg().get("aot_show_border", True):
+            self.hide_borders()
 
     def hide_borders(self) -> None:
-        """Withdraw pin borders; sync_borders draws them again once the module is back on."""
+        """Withdraw pin borders; sync_borders draws them again once enabled."""
         self._border_cache.clear()
         for overlay in self.pinned_hwnds.values():
-            overlay.withdraw()
+            if overlay is not None:
+                try:
+                    overlay.withdraw()
+                except Exception:
+                    pass
+
+    def _create_border_overlay(self) -> tk.Toplevel:
+        ov = tk.Toplevel(self.root)
+        ov.overrideredirect(True)
+        ov.attributes("-topmost", True)
+        ov.attributes("-transparentcolor", "#010101")
+        ov.configure(bg="#010101")
+        ov.update_idletasks()
+        hwnd_ov = user32.GetParent(ov.winfo_id()) or ov.winfo_id()
+        user32.SetWindowLongW(hwnd_ov, GWL_EXSTYLE, user32.GetWindowLongW(hwnd_ov, GWL_EXSTYLE) | WS_EX_LAYERED | WS_EX_TRANSPARENT | WS_EX_TOOLWINDOW | WS_EX_NOACTIVATE)
+        c = tk.Canvas(ov, bg="#010101", highlightthickness=0)
+        c.pack(fill="both", expand=True)
+        ov._canvas = c  # type: ignore[attr-defined]
+        return ov
 
     def restore_all_windows(self) -> None:
         for h in list(self.ghost_hwnds):
@@ -1355,21 +1390,16 @@ class WindowTopProManager:
         if hwnd in self.pinned_hwnds:
             user32.SetWindowPos(hwnd, HWND_NOTOPMOST, 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE)
             self._border_cache.pop(hwnd, None)
-            self.pinned_hwnds.pop(hwnd).destroy()
+            ov = self.pinned_hwnds.pop(hwnd)
+            if ov is not None:
+                try:
+                    ov.destroy()
+                except Exception:
+                    pass
         else:
             user32.SetWindowPos(hwnd, HWND_TOPMOST, 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE)
-            ov = tk.Toplevel(self.root)
-            ov.overrideredirect(True)
-            ov.attributes("-topmost", True)
-            ov.attributes("-transparentcolor", "#010101")
-            ov.configure(bg="#010101")
-            ov.update_idletasks()
-            hwnd_ov = user32.GetParent(ov.winfo_id()) or ov.winfo_id()
-            user32.SetWindowLongW(hwnd_ov, GWL_EXSTYLE, user32.GetWindowLongW(hwnd_ov, GWL_EXSTYLE) | WS_EX_LAYERED | WS_EX_TRANSPARENT | WS_EX_TOOLWINDOW | WS_EX_NOACTIVATE)
-            c = tk.Canvas(ov, bg="#010101", highlightthickness=0)
-            c.pack(fill="both", expand=True)
-            ov._canvas = c  # type: ignore[attr-defined]
-            self.pinned_hwnds[hwnd] = ov
+            show_border = bool(self.get_cfg().get("aot_show_border", True))
+            self.pinned_hwnds[hwnd] = self._create_border_overlay() if show_border else None
 
     def sync_borders(self, is_dragging_other: bool = False) -> None:
         # v1.2.0: only touch Tk when something actually changed. The crash
@@ -1382,6 +1412,7 @@ class WindowTopProManager:
         # (no Tcl involved) still runs twice a second so the border stays
         # above its window.
         cfg = self.get_cfg()
+        show_border = bool(cfg.get("aot_show_border", True))
         bw, color = int(cfg.get("aot_border_width", 3)), cfg.get("aot_border_color", "#ffffff")
         now_ms = int(kernel32.GetTickCount64())
         stale: List[int] = []
@@ -1389,6 +1420,14 @@ class WindowTopProManager:
             if not user32.IsWindow(hwnd):
                 stale.append(hwnd)
                 continue
+            if not show_border:
+                if overlay is not None and self._border_cache.get(hwnd, (None,))[0] != "hidden":
+                    self._border_cache[hwnd] = ("hidden", 0)
+                    overlay.withdraw()
+                continue
+            if overlay is None:
+                overlay = self._create_border_overlay()
+                self.pinned_hwnds[hwnd] = overlay
             if not user32.IsWindowVisible(hwnd) or user32.IsIconic(hwnd) or is_window_cloaked(hwnd) or is_dragging_other:
                 if self._border_cache.get(hwnd, (None,))[0] != "hidden":
                     self._border_cache[hwnd] = ("hidden", 0)
@@ -1413,7 +1452,12 @@ class WindowTopProManager:
             canvas.create_rectangle(bw // 2, bw // 2, w - (bw // 2), h - (bw // 2), outline=color, width=bw)
         for hwnd in stale:
             self._border_cache.pop(hwnd, None)
-            self.pinned_hwnds.pop(hwnd).destroy()
+            ov = self.pinned_hwnds.pop(hwnd)
+            if ov is not None:
+                try:
+                    ov.destroy()
+                except Exception:
+                    pass
 
 
 class SnapGridManager:
@@ -2131,6 +2175,10 @@ class LehaVortexSuite:
         self._page_indicator_win: Optional[tk.Toplevel] = None
         self._batch_items: List[Tuple[str, float]] = []
         self._batch_lock = threading.Lock()
+        self._batch_recording = False
+        self._batch_badge_win: Optional[tk.Toplevel] = None
+        self._batch_badge_label: Optional[tk.Label] = None
+        self._batch_paste_timer: Optional[str] = None
         self._batch_preview_win: Optional[tk.Toplevel] = None
         self._batch_preview_refs: List[Any] = []
         threading.Thread(target=self._screenshot_worker, daemon=True, name="vortex-screenshot").start()
@@ -2338,6 +2386,25 @@ class LehaVortexSuite:
     def screenshots_folder() -> str:
         return os.path.join(os.path.expanduser("~"), "Pictures", "LEHA Vortex Screenshots")
 
+    def _image_clipboard_payloads(self, image: Any, file_path: str, is_page: bool = False) -> List[Tuple[int, bytes]]:
+        """Build safe clipboard payloads. Tall full-page images use PNG + CF_HDROP
+        (and skip giant >24MB raw CF_DIBs that Chromium/Zalo can render as solid green)."""
+        rgb = image.convert("RGB")
+        payloads: List[Tuple[int, bytes]] = []
+        png_fmt = user32.RegisterClipboardFormatW("PNG")
+        if png_fmt:
+            png_buf = BytesIO()
+            rgb.save(png_buf, format="PNG")
+            payloads.append((int(png_fmt), png_buf.getvalue()))
+        if is_page:
+            payloads.append((15, build_hdrop_payload([file_path])))
+        raw_bytes = rgb.width * rgb.height * 3
+        if not is_page or raw_bytes <= 24_000_000:
+            bmp = BytesIO()
+            rgb.save(bmp, format="BMP")
+            payloads.append((8, bmp.getvalue()[14:]))
+        return payloads
+
     def _save_screenshot(self, image: Any, suffix: str = "") -> None:
         folder = self.screenshots_folder()
         os.makedirs(folder, exist_ok=True)
@@ -2348,19 +2415,33 @@ class LehaVortexSuite:
             if not os.path.exists(file_path):
                 break
             stamp += 1
-        image.save(file_path, format="PNG")
-        bmp = BytesIO()
-        image.convert("RGB").save(bmp, format="BMP")
-        dib = bmp.getvalue()[14:]
-        self._set_clipboard([(8, dib)])
+        rgb_img = image.convert("RGB")
+        rgb_img.save(file_path, format="PNG")
+        batch_enabled = bool(self.config.get("batch_enabled", True))
+        batch_mode = self.config.get("batch_mode") or "live"
+
+        # Live Batch mode: while recording, immediately update clipboard with ALL shots in session
+        if batch_enabled and batch_mode == "live" and self._batch_recording:
+            count = self._batch_record(file_path)
+            paths = self._batch_paths()
+            try:
+                self._copy_batch(paths)
+            except Exception as exc:
+                _log_error("live-batch-copy", exc)
+                self._set_clipboard(self._image_clipboard_payloads(rgb_img, file_path, is_page=(suffix == "-page")))
+            self._post_ui(lambda c=count: self._update_batch_badge(c))
+            return
+
+        self._set_clipboard(self._image_clipboard_payloads(rgb_img, file_path, is_page=(suffix == "-page")))
         toast = filename
-        count = self._batch_record(file_path)
-        if count and self.config.get("batch_indicator", True):
-            key = self._batch_hotkey_label()
-            if self.config.get("studio_lang") == "vi":
-                toast = f"{filename} · Loạt: {count} ảnh · {key}"
-            else:
-                toast = f"{filename} · Batch: {count} · {key}"
+        if batch_enabled and batch_mode != "live":
+            count = self._batch_record(file_path)
+            if count and self.config.get("batch_indicator", True):
+                key = self._batch_hotkey_label()
+                if self.config.get("studio_lang") == "vi":
+                    toast = f"{filename} · Loạt: {count} ảnh · {key}"
+                else:
+                    toast = f"{filename} · Batch: {count} · {key}"
         self._post_ui(lambda t=toast: self._show_screenshot_toast(t))
 
     def _set_clipboard(self, payloads: List[Tuple[int, bytes]]) -> None:
@@ -2485,11 +2566,123 @@ class LehaVortexSuite:
         self._set_clipboard(payloads)
         return len(existing)
 
+    def _batch_has_items(self) -> bool:
+        with self._batch_lock:
+            return len(self._batch_items) > 0
+
+    def _show_batch_badge(self, count: int) -> None:
+        try:
+            key = self._batch_hotkey_label()
+            if count == 0:
+                text = self._batch_text(
+                    f"● Đang gom: 0 ảnh · Chụp rồi Ctrl+V để dán ({key} để dừng)",
+                    f"● Live Batch: 0 · Capture then Ctrl+V ({key} to stop)",
+                )
+            else:
+                text = self._batch_text(
+                    f"● Đang gom: {count} ảnh · Bấm Ctrl+V để dán cả loạt",
+                    f"● Live Batch: {count} ready · Press Ctrl+V to paste all",
+                )
+            if self._batch_badge_win is not None and self._batch_badge_win.winfo_exists() and self._batch_badge_label is not None:
+                self._batch_badge_label.config(text=text)
+                self._batch_badge_win.update_idletasks()
+                x = max(0, self._batch_badge_win.winfo_screenwidth() - self._batch_badge_win.winfo_reqwidth() - 24)
+                y = max(0, self._batch_badge_win.winfo_screenheight() - self._batch_badge_win.winfo_reqheight() - 48)
+                self._batch_badge_win.geometry(f"+{x}+{y}")
+                return
+            win = tk.Toplevel(self.root)
+            self._batch_badge_win = win
+            win.overrideredirect(True)
+            win.attributes("-topmost", True)
+            win.configure(bg="#0f172a")
+            lbl = tk.Label(win, text=text, bg="#0f172a", fg="#38bdf8", padx=14, pady=9, font=("Segoe UI", 9, "bold"))
+            lbl.pack()
+            self._batch_badge_label = lbl
+            win.update_idletasks()
+            x = max(0, win.winfo_screenwidth() - win.winfo_reqwidth() - 24)
+            y = max(0, win.winfo_screenheight() - win.winfo_reqheight() - 48)
+            win.geometry(f"+{x}+{y}")
+            try:
+                hwnd = user32.GetParent(win.winfo_id()) or win.winfo_id()
+                st = user32.GetWindowLongW(hwnd, GWL_EXSTYLE)
+                user32.SetWindowLongW(hwnd, GWL_EXSTYLE, st | WS_EX_TOOLWINDOW | WS_EX_NOACTIVATE | WS_EX_TRANSPARENT)
+                user32.SetWindowDisplayAffinity(hwnd, 0x11)  # WDA_EXCLUDEFROMCAPTURE
+            except Exception:
+                pass
+        except Exception as exc:
+            _log_error("batch-badge", exc)
+
+    def _update_batch_badge(self, count: int) -> None:
+        if self._batch_recording:
+            self._show_batch_badge(count)
+
+    def _hide_batch_badge(self) -> None:
+        win = self._batch_badge_win
+        self._batch_badge_win = None
+        self._batch_badge_label = None
+        if win is not None:
+            try:
+                win.destroy()
+            except Exception:
+                pass
+
+    def _cancel_batch_paste_timer(self) -> None:
+        tid = self._batch_paste_timer
+        self._batch_paste_timer = None
+        if tid:
+            try:
+                self.root.after_cancel(tid)
+            except Exception:
+                pass
+
+    def _schedule_batch_auto_finish(self) -> None:
+        """Called on Ctrl+V while Live Batch is active: wait briefly for target app to read clipboard, then finish."""
+        if not self._batch_recording or not self._batch_has_items():
+            return
+        self._cancel_batch_paste_timer()
+        self._batch_paste_timer = self.root.after(600, self._complete_live_batch_after_paste)
+
+    def _complete_live_batch_after_paste(self) -> None:
+        self._batch_paste_timer = None
+        if not self._batch_recording:
+            return
+        count = len(self._batch_paths())
+        self._batch_recording = False
+        self._batch_clear()
+        self._hide_batch_badge()
+        if count:
+            self._show_screenshot_toast(self._batch_text(
+                f"Đã dán xong loạt {count} ảnh",
+                f"Finished live batch ({count} images)",
+            ))
+
+    def _toggle_live_batch(self) -> None:
+        self._cancel_batch_paste_timer()
+        if not self._batch_recording:
+            self._batch_clear()
+            self._batch_recording = True
+            self._show_batch_badge(0)
+        else:
+            count = len(self._batch_paths())
+            self._batch_recording = False
+            self._hide_batch_badge()
+            self._batch_clear()
+            if count:
+                self._show_screenshot_toast(self._batch_text(
+                    f"Đã dừng gom ({count} ảnh sẵn sàng — bấm Ctrl+V để dán)",
+                    f"Batch stopped ({count} images ready — press Ctrl+V)",
+                ))
+            else:
+                self._show_screenshot_toast(self._batch_text("Đã tắt chế độ gom ảnh", "Live batch cancelled"))
+
     def _open_batch(self) -> None:
         """Batch hotkey entry point; runs on the UI thread."""
         if not self.config.get("batch_enabled", True):
             return
-        mode = self.config.get("batch_mode") or "preview"
+        mode = self.config.get("batch_mode") or "live"
+        if mode == "live":
+            self._toggle_live_batch()
+            return
         if mode == "folder":
             self._open_screenshots_folder()
             return
@@ -2670,7 +2863,17 @@ class LehaVortexSuite:
         if dwmapi.DwmGetWindowAttribute(fg, DWMWA_EXTENDED_FRAME_BOUNDS, ctypes.byref(rect), ctypes.sizeof(rect)) != 0:
             if not user32.GetWindowRect(fg, ctypes.byref(rect)):
                 raise OSError("GetWindowRect failed")
-        bounds = (rect.left, rect.top, rect.right, rect.bottom)
+        # Clamp capture bounds to the virtual screen so off-screen window borders never corrupt BitBlt
+        vx = user32.GetSystemMetrics(76)
+        vy = user32.GetSystemMetrics(77)
+        vw = max(1, user32.GetSystemMetrics(78))
+        vh = max(1, user32.GetSystemMetrics(79))
+        bounds = (
+            max(vx, rect.left),
+            max(vy, rect.top),
+            min(vx + vw, rect.right),
+            min(vy + vh, rect.bottom),
+        )
         width, height = bounds[2] - bounds[0], bounds[3] - bounds[1]
         if width <= 0 or height <= 0:
             return
@@ -2681,32 +2884,61 @@ class LehaVortexSuite:
         try:
             user32.SetCursorPos(bounds[0] + width // 2, bounds[1] + height // 2)
             self._post_ui(lambda b=bounds: self._show_page_indicator(b))
-            time.sleep(0.15)
+            time.sleep(0.18)
+
+            def is_corrupt_green(img: Any) -> bool:
+                """Detect solid/YUV-corrupted green frames returned by GPU/DWM mid-swap."""
+                try:
+                    tiny = img.convert("RGB").resize((32, 32))
+                    px = tiny.tobytes()
+                    green_hits = 0
+                    total_px = 32 * 32
+                    for i in range(0, len(px), 3):
+                        r_v, g_v, b_v = px[i], px[i + 1], px[i + 2]
+                        if g_v > 120 and g_v > r_v + 60 and g_v > b_v + 60:
+                            green_hits += 1
+                    return green_hits >= int(total_px * 0.90)
+                except Exception:
+                    return False
 
             def grab() -> Any:
-                return ImageGrab.grab(bbox=bounds, all_screens=True)
+                last_img = None
+                for _retry in range(4):
+                    img = ImageGrab.grab(bbox=bounds, all_screens=True).convert("RGB")
+                    if not is_corrupt_green(img):
+                        if last_img is not None:
+                            last_img.close()
+                        return img
+                    if last_img is not None:
+                        last_img.close()
+                    last_img = img
+                    time.sleep(0.12)
+                return last_img
 
             def grab_stable() -> Tuple[Any, List[bytes]]:
                 """Wait out smooth scrolling: grab until two frames match."""
-                frame = grab()
-                sigs = row_signatures(frame)
+                frame_cur = grab()
+                sigs_cur = row_signatures(frame_cur)
                 for _wait in range(13):
                     if aborted():
                         break
                     time.sleep(0.15)
                     next_frame = grab()
                     next_sigs = row_signatures(next_frame)
-                    if next_sigs == sigs:
+                    if next_sigs == sigs_cur:
+                        frame_cur.close()
                         return next_frame, next_sigs
-                    frame, sigs = next_frame, next_sigs
-                return frame, sigs
+                    frame_cur.close()
+                    frame_cur, sigs_cur = next_frame, next_sigs
+                return frame_cur, sigs_cur
 
             def aborted() -> bool:
                 return bool(user32.GetAsyncKeyState(0x1B) & 0x8000) or user32.GetForegroundWindow() != fg
 
-            notches = max(2, int(height * 0.6 / 60))
             frame = grab()
+            actual_w, actual_h = frame.size
             self._check_shot_size(frame, (width, height))
+            notches = max(2, int(actual_h * 0.6 / 60))
             prev_sigs = row_signatures(frame)
             # Back to the top of the page first.
             for _step in range(60):
@@ -2714,62 +2946,85 @@ class LehaVortexSuite:
                     cancelled = True
                     return
                 self._wheel_scroll(notches)
-                frame, sigs = grab_stable()
+                next_top, sigs = grab_stable()
                 if sigs == prev_sigs:
+                    next_top.close()
                     break
-                prev_sigs = sigs
+                frame.close()
+                frame, prev_sigs = next_top, sigs
             strips: List[Any] = []
             footer = 0
-            total_height = height
+            total_height = actual_h
+            max_stitch_height = 16000  # Keep safely under Chromium/Windows 16,384px GPU texture limit
             deadline = time.monotonic() + 60.0
             first = True
             frames_taken = 1
-            while frames_taken < 40 and total_height < 30000 and time.monotonic() < deadline:
+            while frames_taken < 40 and total_height < max_stitch_height and time.monotonic() < deadline:
                 if aborted():
                     cancelled = True
                     return
                 # Scroll down; if the stitch cannot match, retry shorter
                 # steps instead of giving up mid-page.
                 shift = None
-                new_frame, new_sigs = frame, prev_sigs
+                new_frame, new_sigs = None, prev_sigs
                 step = notches
                 for _attempt in range(4):
                     self._wheel_scroll(-step)
-                    new_frame, new_sigs = grab_stable()
-                    if new_sigs == prev_sigs:
+                    cand_frame, cand_sigs = grab_stable()
+                    if cand_sigs == prev_sigs:
+                        cand_frame.close()
                         break  # truly at the bottom
-                    shift = find_frame_shift(prev_sigs, new_sigs)
+                    shift = find_frame_shift(prev_sigs, cand_sigs)
                     if shift:
+                        new_frame, new_sigs = cand_frame, cand_sigs
                         break
+                    cand_frame.close()
                     # Scrolled too far to match: back up, then try half.
                     self._wheel_scroll(step)
-                    grab_stable()
+                    tmp_f, _ = grab_stable()
+                    tmp_f.close()
                     step = max(1, step // 2)
-                if not shift:
+                if not shift or new_frame is None:
                     break
                 footer = sticky_footer_height(prev_sigs, new_sigs, shift)
+                top_cut = max(0, actual_h - footer - shift)
+                bot_cut = max(top_cut + 1, actual_h - footer)
                 if first:
-                    strips.append(frame.crop((0, 0, width, height - footer)))
+                    strips.append(frame.crop((0, 0, actual_w, max(1, actual_h - footer))).copy())
                     first = False
-                strips.append(new_frame.crop((0, height - footer - shift, width, height - footer)))
-                total_height += shift
+                strips.append(new_frame.crop((0, top_cut, actual_w, bot_cut)).copy())
+                total_height += (bot_cut - top_cut)
                 frames_taken += 1
+                frame.close()
                 frame, prev_sigs = new_frame, new_sigs
-                target = int(height * 0.6)
+                target = int(actual_h * 0.6)
                 if shift > 0:
                     notches = max(1, min(40, round(notches * target / shift)))
             if first:
                 # The page does not scroll: one frame, like a window capture.
                 self._save_screenshot(frame, suffix="-page")
+                frame.close()
                 return
             if footer:
-                strips.append(frame.crop((0, height - footer, width, height)))
-            result = Image.new("RGB", (width, sum(strip.height for strip in strips)))
+                strips.append(frame.crop((0, max(0, actual_h - footer), actual_w, actual_h)).copy())
+            frame.close()
+            final_h = min(max_stitch_height, sum(strip.height for strip in strips))
+            result = Image.new("RGB", (actual_w, final_h), (255, 255, 255))
             y = 0
             for strip in strips:
-                result.paste(strip.convert("RGB"), (0, y))
+                if y >= final_h:
+                    strip.close()
+                    continue
+                if y + strip.height > final_h:
+                    cropped = strip.crop((0, 0, actual_w, final_h - y))
+                    result.paste(cropped, (0, y))
+                    cropped.close()
+                else:
+                    result.paste(strip, (0, y))
                 y += strip.height
+                strip.close()
             self._save_screenshot(result, suffix="-page")
+            result.close()
         finally:
             self._post_ui(self._hide_page_indicator)
             if have_cursor:
@@ -2953,6 +3208,10 @@ class LehaVortexSuite:
                             if hotkey_matches(batch_key, vk, ctrl, alt, shift):
                                 self._post_ui(self._open_batch)
                                 return 1
+
+                    if ctrl and not alt and not shift and not win and vk == 0x56:
+                        if self._batch_recording and self._batch_has_items():
+                            self._post_ui(self._schedule_batch_auto_finish)
 
                     if ctrl and alt and not shift and not win:
                         if vk == 0x48:
@@ -3159,15 +3418,31 @@ class LehaVortexSuite:
             total_base_w += pill_gap * (len(pills_meta) - 1)
 
         layout_mode = cfg.get("layout_mode", "center")
+        n_pills = len(pills_meta)
+        n_gaps = max(0, n_pills - 1)
+        min_gap = max(2, int(4 * scale))
+
+        # Fit base geometry for accurate hover center estimation even when many desktops exist
+        base_gap = pill_gap
+        base_shrink = 1.0
+        if layout_mode != "stretch" and n_pills > 0 and total_base_w > avail_width:
+            sum_base_pw = sum(p["base_pw"] for p in pills_meta)
+            if n_gaps > 0:
+                base_gap = max(min_gap, min(pill_gap, (avail_width - sum_base_pw) // n_gaps))
+            fitted_base_w = sum_base_pw + base_gap * n_gaps
+            if fitted_base_w > avail_width and sum_base_pw > 0:
+                base_shrink = max(0.3, (avail_width - base_gap * n_gaps) / float(sum_base_pw))
+            total_base_w = min(avail_width, fitted_base_w)
+
         est_x = max(pad_x, (mon_width // 2) - (total_base_w // 2)) if layout_mode == "center" else pad_x
         still_animating = False
-        equal_pw = max(int(40 * scale), (avail_width - pill_gap * (len(pills_meta) - 1)) // len(pills_meta)) if (layout_mode == "stretch" and pills_meta) else 0
+        equal_pw = max(int(40 * scale), (avail_width - pill_gap * n_gaps) // n_pills) if (layout_mode == "stretch" and n_pills) else 0
 
         for pm in pills_meta:
             d_num = pm["num"]
-            est_w = equal_pw or pm["base_pw"]
+            est_w = equal_pw if layout_mode == "stretch" else max(int(24 * scale), int(pm["base_pw"] * base_shrink))
             est_cx = est_x + est_w / 2.0
-            est_x += est_w + pill_gap
+            est_x += est_w + (pill_gap if layout_mode == "stretch" else base_gap)
             target_zoom = 1.0
             if cfg.get("hover_zoom", False) and self.hover_x is not None:
                 dist = abs(self.hover_x - est_cx)
@@ -3190,7 +3465,21 @@ class LehaVortexSuite:
             pm.update({"font": f_use, "lw": lw_z, "lh": lh_z, "bbox": bbox_z, "pad": pad_z, "pw": pad_z * 2 + lw_z})
 
         self.is_animating = still_animating
-        total_pills_width = sum(p["pw"] for p in pills_meta) + (pill_gap * max(0, len(pills_meta) - 1))
+        eff_gap = pill_gap
+        total_pills_width = sum(p["pw"] for p in pills_meta) + (eff_gap * n_gaps)
+        if layout_mode != "stretch" and n_pills > 0 and total_pills_width > avail_width:
+            sum_pw = sum(p["pw"] for p in pills_meta)
+            if n_gaps > 0:
+                eff_gap = max(min_gap, min(pill_gap, (avail_width - sum_pw) // n_gaps))
+            total_pills_width = sum_pw + eff_gap * n_gaps
+            if total_pills_width > avail_width:
+                target_sum_pw = max(n_pills * int(24 * scale), avail_width - eff_gap * n_gaps)
+                shrink = target_sum_pw / float(max(1, sum_pw))
+                for pm in pills_meta:
+                    pm["pw"] = max(int(24 * scale), int(pm["pw"] * shrink))
+                    pm["pad"] = max(int(4 * scale), (pm["pw"] - pm["lw"]) // 2)
+                total_pills_width = sum(p["pw"] for p in pills_meta) + eff_gap * n_gaps
+
         cur_x = pad_x if layout_mode != "center" else max(pad_x, (mon_width // 2) - (total_pills_width // 2))
 
         try:
@@ -3203,15 +3492,17 @@ class LehaVortexSuite:
             hover_text_rgba = hex_to_rgba("#FFFFFF", 255)
 
         new_hitboxes: List[Tuple[int, int, int, int, int]] = []
-        for pm in pills_meta:
+        for idx_p, pm in enumerate(pills_meta):
             pw = equal_pw if layout_mode == "stretch" else pm["pw"]
-            if cur_x + pw > mon_width - pad_x and layout_mode != "stretch":
-                break
             pill_top, pill_bottom = 0, bar_height - 1
-            x1, x2 = cur_x, cur_x + pw
+            x1 = cur_x
+            x2 = min(mon_width - 2, cur_x + pw) if layout_mode != "stretch" else (cur_x + pw)
+            if x2 <= x1:
+                continue
+            actual_pw = x2 - x1
             fill_bg, fill_fg, fill_accent, fill_outline = self.get_pill_visuals(pm["num"], pm["active"])
             hover_f = 0.0
-            if cfg.get("hover_zoom", False) and self.hover_x is not None and x1 <= self.hover_x < x2:
+            if cfg.get("hover_zoom", False) and self.hover_x is not None and x1 <= self.hover_x <= x2:
                 hover_f = 1.0
             if hover_f > 0.0:
                 if fill_bg is not None:
@@ -3224,15 +3515,15 @@ class LehaVortexSuite:
             if fill_bg is not None or fill_outline is not None:
                 draw.rounded_rectangle([x1, pill_top, x2, pill_bottom], radius=pill_radius, fill=fill_bg, outline=fill_outline, width=max(1, int(1.6 * scale)) if pm["active"] else 1)
             if pm["active"] and cfg.get("active_underline", False):
-                ind_w = min(pw - int(12 * scale), int(26 * scale))
+                ind_w = min(actual_pw - int(12 * scale), int(26 * scale))
                 if ind_w > 6:
-                    ix1 = x1 + (pw - ind_w) // 2
+                    ix1 = x1 + (actual_pw - ind_w) // 2
                     iy = pill_bottom - max(1, int(1.5 * scale))
                     draw.line([(ix1, iy), (ix1 + ind_w, iy)], fill=fill_accent, width=max(2, int(2.2 * scale)))
-            text_x = (x1 + max(int(6 * scale), (pw - pm["lw"]) // 2)) if layout_mode == "stretch" else (x1 + pm["pad"])
+            text_x = x1 + max(int(4 * scale), (actual_pw - pm["lw"]) // 2)
             draw.text((text_x, cy - (pm["lh"] // 2) - pm["bbox"][1]), pm["label"], font=pm["font"], fill=fill_fg)
             new_hitboxes.append((x1, 0, x2, bar_height, pm["num"]))
-            cur_x = x2 + pill_gap
+            cur_x = x2 + (pill_gap if layout_mode == "stretch" else eff_gap)
 
         self.pill_hitboxes = new_hitboxes
         self.appbar.render_frame(img, mon_left, mon_top, float(cfg.get("opacity", 0.94)))
