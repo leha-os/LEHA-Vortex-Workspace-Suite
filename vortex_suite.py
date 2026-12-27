@@ -1,5 +1,5 @@
-﻿"""
-LEHA Vortex Workspace Suite (v1.3.13)
+"""
+LEHA Vortex Workspace Suite (v1.3.14)
 Enterprise-Grade Windows 10/11 Workspace & Window Management Engine
 
 Architecture:
@@ -38,8 +38,7 @@ import winreg
 from http.server import BaseHTTPRequestHandler, HTTPServer
 from typing import Any, Callable, Dict, List, Optional, Tuple
 
-from PIL import Image, ImageDraw, ImageFont, ImageGrab
-from io import BytesIO
+from PIL import Image, ImageDraw, ImageFont
 
 # Single-instance guard
 _INSTANCE_MUTEX = ctypes.windll.kernel32.CreateMutexW(None, False, "LEHA_VORTEX_WORKSPACE_SUITE_V1_MUTEX")
@@ -438,11 +437,11 @@ def snap_scope_key(mon_id: str, desk_num: Optional[int] = None) -> str:
     return f"D{n}|{mon_id}"
 
 APP_NAME = "LEHA Vortex Workspace Suite"
-APP_VERSION = "v1.3.13"
+APP_VERSION = "v1.3.14"
 
 HOTKEY_DEFAULTS = {str(i): f"Alt+{i}" for i in range(1, 7)}
 HOTKEY_MODIFIERS = {"CTRL": "ctrl", "CONTROL": "ctrl", "ALT": "alt", "SHIFT": "shift"}
-HOTKEY_KEYS = {"SPACE": 0x20, "PRINTSCREEN": 0x2C, "PRTSC": 0x2C, "PRTSCN": 0x2C, "UP": 0x26, "DOWN": 0x28}
+HOTKEY_KEYS = {"SPACE": 0x20, "UP": 0x26, "DOWN": 0x28}
 
 
 def parse_hotkey(value: Any) -> Optional[Tuple[int, bool, bool, bool]]:
@@ -476,7 +475,7 @@ def parse_hotkey(value: Any) -> Optional[Tuple[int, bool, bool, bool]]:
     if len(main_keys) != 1:
         return None
     vk = main_keys[0]
-    if not any(modifiers.values()) and not (0x70 <= vk <= 0x7B or vk == 0x2C):
+    if not any(modifiers.values()) and not (0x70 <= vk <= 0x7B):
         return None
     return vk, modifiers["ctrl"], modifiers["alt"], modifiers["shift"]
 
@@ -508,7 +507,7 @@ def slot_hotkey_label(config: Dict[str, Any], slot: str) -> str:
     elif 0x30 <= vk <= 0x39:
         key = chr(vk)
     else:
-        key = {0x20: "Space", 0x2C: "PrintScreen", 0x26: "Up", 0x28: "Down"}.get(vk, "")
+        key = {0x20: "Space", 0x26: "Up", 0x28: "Down"}.get(vk, "")
     modifiers = [name for enabled, name in ((ctrl, "Ctrl"), (alt, "Alt"), (shift, "Shift")) if enabled]
     return "+".join(modifiers + [key]) if key else HOTKEY_DEFAULTS.get(slot, "Alt+1")
 
@@ -520,129 +519,6 @@ def match_slot_hotkey(bindings: Dict[str, Tuple[int, bool, bool, bool]], vk: int
         if bindings.get(slot) == (vk, ctrl, alt, shift):
             return slot
     return None
-
-
-def hotkey_matches(parsed: Optional[Tuple[int, bool, bool, bool]], vk: int, ctrl: bool, alt: bool, shift: bool) -> bool:
-    return parsed is not None and parsed == (vk, ctrl, alt, shift)
-
-
-SCREENSHOT_DEFAULTS = {"full": "Alt+F6", "region": "Alt+F8", "window": "Alt+F7", "page": "Alt+F9"}
-BATCH_DEFAULT_HOTKEY = "Alt+F10"
-
-
-def normalized_screenshot_hotkeys(config: Dict[str, Any]) -> Dict[str, Tuple[int, bool, bool, bool]]:
-    """Return safe screenshot bindings per mode, falling back independently."""
-    result: Dict[str, Tuple[int, bool, bool, bool]] = {}
-    for mode, key, fallback in (("full", "screenshot_hotkey", "Alt+F6"),
-                                ("region", "screenshot_hotkey_region", "Alt+F8"),
-                                ("window", "screenshot_hotkey_window", "Alt+F7"),
-                                ("page", "screenshot_hotkey_page", "Alt+F9")):
-        parsed = parse_hotkey(config.get(key, fallback))
-        if parsed is None:
-            parsed = parse_hotkey(fallback)
-        elif mode == "full":
-            if not any(parsed[1:]) and parsed[0] != 0x2C:
-                parsed = parse_hotkey(fallback)
-        elif not any(parsed[1:]):
-            parsed = parse_hotkey(fallback)
-        result[mode] = parsed
-    return result
-
-
-def normalize_shot_rect(x1: int, y1: int, x2: int, y2: int) -> Tuple[int, int, int, int]:
-    """Normalize a drag rectangle to (left, top, right, bottom), at least 1px."""
-    left, right = (x1, x2) if x1 <= x2 else (x2, x1)
-    top, bottom = (y1, y2) if y1 <= y2 else (y2, y1)
-    return left, top, max(left + 1, right), max(top + 1, bottom)
-
-
-def row_signatures(image: Any, width: int = 64) -> List[bytes]:
-    """One compact signature per image row, for frame-overlap matching."""
-    gray = image.convert("L")
-    if gray.width != width:
-        gray = gray.resize((width, gray.height))
-    data = gray.tobytes()
-    return [data[y * width:(y + 1) * width] for y in range(gray.height)]
-
-
-def find_frame_shift(prev_sigs: List[bytes], new_sigs: List[bytes]) -> Optional[int]:
-    """Vertical pixels the content moved up between two same-size frames.
-
-    Returns 0 when nothing moved, None when no trustworthy overlap exists.
-    A horizontal strip from the lower part of the previous frame is located
-    in the new frame; several strips vote and the winning shift must also
-    agree across the overlap band, so a sticky header or footer repeating
-    in both frames cannot fake a match.
-    """
-    h = len(prev_sigs)
-    if h == 0 or len(new_sigs) != h:
-        return None
-    if prev_sigs == new_sigs:
-        return 0
-    strip_len = 32
-    candidates: Dict[int, int] = {}
-    for start in (h - 160, h - 240, h - 320, h // 2, h - 96):
-        if start < 0 or start + strip_len > h:
-            continue
-        strip = prev_sigs[start:start + strip_len]
-        for pos in range(0, h - strip_len + 1):
-            if new_sigs[pos:pos + strip_len] == strip:
-                shift = start - pos
-                if 1 <= shift < h:
-                    candidates[shift] = candidates.get(shift, 0) + 1
-    best_shift: Optional[int] = None
-    best_score = 0.0
-    for shift in candidates:
-        overlap = h - shift
-        margin = min(80, overlap // 4)
-        lo, hi = margin, overlap - margin
-        if hi <= lo:
-            lo, hi = 0, overlap
-        equal = sum(1 for i in range(lo, hi) if new_sigs[i] == prev_sigs[shift + i])
-        score = equal / max(1, hi - lo)
-        if score > best_score or (score == best_score and best_shift is not None and shift > best_shift):
-            best_score, best_shift = score, shift
-    if best_shift is None or best_score < 0.85:
-        return None
-    return best_shift
-
-
-def sticky_footer_height(prev_sigs: List[bytes], new_sigs: List[bytes], shift: int) -> int:
-    """Rows of a fixed footer repeating at the bottom of both frames."""
-    h = len(prev_sigs)
-    if shift <= 0 or h == 0 or len(new_sigs) != h:
-        return 0
-    cap = h // 4
-    matched = 0
-    while matched < cap and prev_sigs[h - 1 - matched] == new_sigs[h - 1 - matched]:
-        matched += 1
-    if matched < 6:
-        return 0
-    # A blank bottom area matches trivially; only a footer with real
-    # content counts, otherwise rows would be dropped from the stitch.
-    block = new_sigs[h - matched:h]
-    if len(set(block)) < 3:
-        return 0
-    return matched
-
-
-def build_hdrop_payload(paths: List[str]) -> bytes:
-    """CF_HDROP payload: DROPFILES header plus UTF-16LE paths, double-NUL ended."""
-    import struct
-    header = struct.pack("<IiiII", 20, 0, 0, 0, 1)
-    body = "".join(path + "\x00" for path in paths) + "\x00"
-    return header + body.encode("utf-16-le")
-
-
-def batch_expired(last_recorded_at: float, expire_minutes: Any, now: float) -> bool:
-    """True when a pending screenshot batch is older than its configured life."""
-    try:
-        minutes = int(expire_minutes)
-    except Exception:
-        minutes = 10
-    if minutes <= 0 or last_recorded_at <= 0:
-        return False
-    return (now - last_recorded_at) > minutes * 60
 
 
 def hover_x_from_geometry(cursor: Tuple[int, int], rect: Tuple[int, int, int, int]) -> Optional[int]:
@@ -881,10 +757,6 @@ dwmapi.DwmGetWindowAttribute.argtypes = [wintypes.HWND, wintypes.DWORD, ctypes.c
 dwmapi.DwmGetWindowAttribute.restype = ctypes.c_long
 user32.keybd_event.argtypes = [wintypes.BYTE, wintypes.BYTE, wintypes.DWORD, ctypes.c_size_t]
 user32.keybd_event.restype = None
-user32.SetWindowDisplayAffinity.argtypes = [wintypes.HWND, wintypes.DWORD]
-user32.SetWindowDisplayAffinity.restype = wintypes.BOOL
-user32.RegisterClipboardFormatW.argtypes = [wintypes.LPCWSTR]
-user32.RegisterClipboardFormatW.restype = wintypes.UINT
 
 
 
@@ -994,7 +866,7 @@ def load_config_data() -> Dict[str, Any]:
     default_cfg: Dict[str, Any] = {
         "studio_theme": "dark",
         "studio_lang": "vi",
-        "modules": {"desktop_bar": True, "quick_shell": True, "always_on_top": True, "snap_grid": True, "screenshot": True},
+        "modules": {"desktop_bar": True, "quick_shell": True, "always_on_top": True, "snap_grid": True},
         "shell_use_wt": True,
         "aot_show_border": True,
         "aot_border_color": "#ffffff",
@@ -1003,15 +875,6 @@ def load_config_data() -> Dict[str, Any]:
         "snap_active_slot": "3",
         "snap_monitor_active_slots": {},
         "slot_hotkeys": {str(i): f"Alt+{i}" for i in range(1, 7)},
-        "screenshot_hotkey": "Alt+F6",
-        "screenshot_hotkey_region": "Alt+F8",
-        "screenshot_hotkey_window": "Alt+F7",
-        "screenshot_hotkey_page": "Alt+F9",
-        "batch_enabled": True,
-        "batch_hotkey": "Alt+F10",
-        "batch_mode": "live",
-        "batch_expire_minutes": 10,
-        "batch_indicator": True,
         "snap_drag_overlay": True,
         "snap_coupled_resize": True,
         "snap_require_shift": False,
@@ -1059,49 +922,19 @@ def load_config_data() -> Dict[str, Any]:
                     default_cfg.update(loaded)
         except Exception:
             pass
-    # v1.3.5 hotkey reshuffle: old screenshot defaults move to Alt+F6/F7/F8.
-    # A key the user customized herself is left alone.
-    _shot_mode = {"screenshot_hotkey": "full", "screenshot_hotkey_region": "region", "screenshot_hotkey_window": "window"}
-    _old_shot = {"screenshot_hotkey": "PrintScreen", "screenshot_hotkey_region": "Ctrl+PrintScreen", "screenshot_hotkey_window": "Alt+PrintScreen"}
-    for _key, _old in _old_shot.items():
-        if default_cfg.get(_key) == _old:
-            default_cfg[_key] = SCREENSHOT_DEFAULTS[_shot_mode[_key]]
-    # v1.3.6: a stored screenshot key left over from the clash era can equal
-    # another mode's effective key (e.g. window kept "Alt+F6" while full
-    # moved to "Alt+F6", so Alt+F7 matched nothing). Earlier mode wins:
-    # full, then region, then window. A colliding mode falls back to the
-    # first free new default (its own first), so two modes can never share
-    # a key after this runs.
-    _seen_shot = set()
-    for _key in ("screenshot_hotkey", "screenshot_hotkey_region", "screenshot_hotkey_window"):
-        _val = default_cfg.get(_key)
-        if _val in _seen_shot:
-            for _cand in (SCREENSHOT_DEFAULTS[_shot_mode[_key]], SCREENSHOT_DEFAULTS["full"], SCREENSHOT_DEFAULTS["region"], SCREENSHOT_DEFAULTS["window"]):
-                if _cand not in _seen_shot:
-                    _val = _cand
-                    break
-            default_cfg[_key] = _val
-        _seen_shot.add(_val)
-    # v1.3.13: the page-capture and batch keys join the same rule. Keys the
-    # user already had win; a colliding new key falls back to a free default.
-    for _key, _cands in (("screenshot_hotkey_page", ("Alt+F9", "Alt+F11", "Alt+F12")),
-                         ("batch_hotkey", ("Alt+F10", "Alt+F11", "Alt+F12"))):
-        if default_cfg.get(_key) in _seen_shot:
-            for _cand in _cands:
-                if _cand not in _seen_shot:
-                    default_cfg[_key] = _cand
-                    break
-        _seen_shot.add(default_cfg.get(_key))
     # Migrate legacy F1-F6 default slot hotkeys to Alt+1..Alt+6 once
     if not default_cfg.get("_migrated_slot_hotkeys_alt"):
         if default_cfg.get("slot_hotkeys") == {str(i): f"F{i}" for i in range(1, 7)}:
             default_cfg["slot_hotkeys"] = {str(i): f"Alt+{i}" for i in range(1, 7)}
         default_cfg["_migrated_slot_hotkeys_alt"] = True
-    # Migrate legacy preview batch mode to instant live-clipboard batch once
-    if not default_cfg.get("_migrated_batch_live"):
-        if default_cfg.get("batch_mode") == "preview":
-            default_cfg["batch_mode"] = "live"
-        default_cfg["_migrated_batch_live"] = True
+    if isinstance(default_cfg.get("modules"), dict):
+        default_cfg["modules"].pop("screenshot", None)
+    for _obsolete in (
+        "screenshot_hotkey", "screenshot_hotkey_region", "screenshot_hotkey_window",
+        "screenshot_hotkey_page", "batch_enabled", "batch_hotkey", "batch_mode",
+        "batch_expire_minutes", "batch_indicator", "_migrated_batch_live",
+    ):
+        default_cfg.pop(_obsolete, None)
     default_cfg["autostart"] = is_autostart_enabled()
     return default_cfg
 
@@ -1164,15 +997,6 @@ def get_all_physical_monitors() -> List[Dict[str, Any]]:
 def enumerate_monitors() -> List[Dict[str, str]]:
     mons = get_all_physical_monitors()
     return [{"id": m["id"], "label": m["label"]} for m in mons] or [{"id": "DISPLAY_1", "label": "Display 1"}]
-
-
-def monitor_bounds(x: int, y: int, flags: int = 2) -> Optional[Tuple[int, int, int, int]]:
-    """Physical bounds of the monitor at (x, y), or None when Windows cannot tell."""
-    hmon = user32.MonitorFromPoint(POINT(x, y), flags)
-    mi = MONITORINFO(cbSize=ctypes.sizeof(MONITORINFO))
-    if not hmon or not user32.GetMonitorInfoW(hmon, ctypes.byref(mi)):
-        return None
-    return (mi.rcMonitor.left, mi.rcMonitor.top, mi.rcMonitor.right, mi.rcMonitor.bottom)
 
 
 def _explorer_window_folder(window: Any) -> Optional[str]:
@@ -2114,10 +1938,6 @@ class StudioRequestHandler(BaseHTTPRequestHandler):
             save_config_silent(data)
             if hasattr(self.server, "on_config_saved"):
                 self.server.on_config_saved()
-        elif self.path == "/api/open_screenshots_folder":
-            app = getattr(self.server, "app", None)
-            if app is not None:
-                app._post_ui(app._open_screenshots_folder)
         elif self.path == "/api/capture":
             app = getattr(self.server, "app", None)
             if app is not None:
@@ -2169,20 +1989,6 @@ class LehaVortexSuite:
         self.config = load_config_data()
         self._config_str = json.dumps(self.config, sort_keys=True)
         self._capture_suspend_until = 0.0
-        self._screenshot_queue: "queue.Queue[Any]" = queue.Queue()
-        self._region_select_open = False
-        self._page_capture_running = False
-        self._page_indicator_win: Optional[tk.Toplevel] = None
-        self._batch_items: List[Tuple[str, float]] = []
-        self._batch_lock = threading.Lock()
-        self._batch_recording = False
-        self._batch_badge_win: Optional[tk.Toplevel] = None
-        self._batch_badge_label: Optional[tk.Label] = None
-        self._batch_paste_timer: Optional[str] = None
-        self._batch_preview_win: Optional[tk.Toplevel] = None
-        self._batch_preview_refs: List[Any] = []
-        threading.Thread(target=self._screenshot_worker, daemon=True, name="vortex-screenshot").start()
-
         self.wtop = WindowTopProManager(self.root, lambda: self.config)
         self.snap = SnapGridManager(self.root, lambda: self.config)
         self.appbar = PureWin32AppBar(
@@ -2319,823 +2125,6 @@ class LehaVortexSuite:
             server.serve_forever()
         threading.Thread(target=_serve_with_com, daemon=True).start()
 
-    def _screenshot_worker(self) -> None:
-        while self.running:
-            try:
-                job = self._screenshot_queue.get(timeout=0.5)
-            except queue.Empty:
-                continue
-            try:
-                if self._page_capture_running and job != "page":
-                    continue
-                if isinstance(job, tuple) and job and job[0] == "bbox":
-                    self._capture_screenshot(bbox=job[1])
-                elif job == "region":
-                    self._post_ui(self._start_region_select)
-                elif job == "window":
-                    self._capture_window_screenshot()
-                elif job == "page":
-                    self._capture_page_screenshot()
-                else:
-                    self._capture_screenshot()
-            except Exception as exc:
-                _log_error("screenshot", exc)
-
-    def _check_shot_size(self, image: Any, expected: Tuple[int, int]) -> None:
-        """Log a size mismatch between the grabbed image and the requested box.
-
-        A grab that comes back smaller than the requested physical box means
-        the capture ran at logical (DPI-virtualized) resolution: the file
-        looks complete but soft when viewed at native size. The entry lands
-        in vortex_error.log under the "screenshot-size" tag.
-        """
-        try:
-            actual = tuple(image.size)
-            if actual != (int(expected[0]), int(expected[1])):
-                _log_error("screenshot-size", RuntimeError(f"grab returned {actual[0]}x{actual[1]}, expected {expected[0]}x{expected[1]}"))
-        except Exception:
-            pass
-
-    def _capture_screenshot(self, bbox: Optional[Tuple[int, int, int, int]] = None) -> None:
-        if bbox is not None:
-            rect = normalize_shot_rect(*bbox)
-            image = ImageGrab.grab(bbox=rect, all_screens=True)
-            self._check_shot_size(image, (rect[2] - rect[0], rect[3] - rect[1]))
-            self._save_screenshot(image)
-            return
-        bounds = None
-        try:
-            pt = POINT()
-            if user32.GetCursorPos(ctypes.byref(pt)):
-                bounds = monitor_bounds(pt.x, pt.y)
-        except Exception:
-            pass
-        if bounds is None:
-            try:
-                bounds = monitor_bounds(0, 0, 1)  # primary monitor
-            except Exception:
-                pass
-        if bounds is None:
-            bounds = (0, 0, max(1, user32.GetSystemMetrics(0)), max(1, user32.GetSystemMetrics(1)))
-
-        image = ImageGrab.grab(bbox=bounds, all_screens=True)
-        self._check_shot_size(image, (bounds[2] - bounds[0], bounds[3] - bounds[1]))
-        self._save_screenshot(image)
-
-    @staticmethod
-    def screenshots_folder() -> str:
-        return os.path.join(os.path.expanduser("~"), "Pictures", "LEHA Vortex Screenshots")
-
-    def _image_clipboard_payloads(self, image: Any, file_path: str, is_page: bool = False) -> List[Tuple[int, bytes]]:
-        """Build safe clipboard payloads. Tall full-page images use PNG + CF_HDROP
-        (and skip giant >24MB raw CF_DIBs that Chromium/Zalo can render as solid green)."""
-        rgb = image.convert("RGB")
-        payloads: List[Tuple[int, bytes]] = []
-        png_fmt = user32.RegisterClipboardFormatW("PNG")
-        if png_fmt:
-            png_buf = BytesIO()
-            rgb.save(png_buf, format="PNG")
-            payloads.append((int(png_fmt), png_buf.getvalue()))
-        if is_page:
-            payloads.append((15, build_hdrop_payload([file_path])))
-        raw_bytes = rgb.width * rgb.height * 3
-        if not is_page or raw_bytes <= 24_000_000:
-            bmp = BytesIO()
-            rgb.save(bmp, format="BMP")
-            payloads.append((8, bmp.getvalue()[14:]))
-        return payloads
-
-    def _save_screenshot(self, image: Any, suffix: str = "") -> None:
-        folder = self.screenshots_folder()
-        os.makedirs(folder, exist_ok=True)
-        stamp = int(time.time())
-        while True:
-            filename = "vortex-" + time.strftime("%Y%m%d-%H%M%S", time.localtime(stamp)) + suffix + ".png"
-            file_path = os.path.join(folder, filename)
-            if not os.path.exists(file_path):
-                break
-            stamp += 1
-        rgb_img = image.convert("RGB")
-        rgb_img.save(file_path, format="PNG")
-        batch_enabled = bool(self.config.get("batch_enabled", True))
-        batch_mode = self.config.get("batch_mode") or "live"
-
-        # Live Batch mode: while recording, immediately update clipboard with ALL shots in session
-        if batch_enabled and batch_mode == "live" and self._batch_recording:
-            count = self._batch_record(file_path)
-            paths = self._batch_paths()
-            try:
-                self._copy_batch(paths)
-            except Exception as exc:
-                _log_error("live-batch-copy", exc)
-                self._set_clipboard(self._image_clipboard_payloads(rgb_img, file_path, is_page=(suffix == "-page")))
-            self._post_ui(lambda c=count: self._update_batch_badge(c))
-            return
-
-        self._set_clipboard(self._image_clipboard_payloads(rgb_img, file_path, is_page=(suffix == "-page")))
-        toast = filename
-        if batch_enabled and batch_mode != "live":
-            count = self._batch_record(file_path)
-            if count and self.config.get("batch_indicator", True):
-                key = self._batch_hotkey_label()
-                if self.config.get("studio_lang") == "vi":
-                    toast = f"{filename} · Loạt: {count} ảnh · {key}"
-                else:
-                    toast = f"{filename} · Batch: {count} · {key}"
-        self._post_ui(lambda t=toast: self._show_screenshot_toast(t))
-
-    def _set_clipboard(self, payloads: List[Tuple[int, bytes]]) -> None:
-        """Put several clipboard formats down in one session (CF_DIB, CF_HDROP...)."""
-        user32_local, kernel32_local = ctypes.windll.user32, ctypes.windll.kernel32
-        user32_local.OpenClipboard.argtypes = [wintypes.HWND]
-        user32_local.OpenClipboard.restype = wintypes.BOOL
-        user32_local.EmptyClipboard.restype = wintypes.BOOL
-        user32_local.SetClipboardData.argtypes = [wintypes.UINT, wintypes.HANDLE]
-        user32_local.SetClipboardData.restype = wintypes.HANDLE
-        kernel32_local.GlobalAlloc.argtypes = [wintypes.UINT, ctypes.c_size_t]
-        kernel32_local.GlobalAlloc.restype = wintypes.HGLOBAL
-        kernel32_local.GlobalLock.argtypes = [wintypes.HGLOBAL]
-        kernel32_local.GlobalLock.restype = ctypes.c_void_p
-        kernel32_local.GlobalUnlock.argtypes = [wintypes.HGLOBAL]
-        kernel32_local.GlobalUnlock.restype = wintypes.BOOL
-        kernel32_local.GlobalFree.argtypes = [wintypes.HGLOBAL]
-        kernel32_local.GlobalFree.restype = wintypes.HGLOBAL
-        if not user32_local.OpenClipboard(None):
-            raise OSError("OpenClipboard failed")
-        handles: List[Any] = []
-        try:
-            if not user32_local.EmptyClipboard():
-                raise OSError("EmptyClipboard failed")
-            for fmt, data in payloads:
-                handle = kernel32_local.GlobalAlloc(0x0002, len(data))
-                if not handle:
-                    raise OSError("GlobalAlloc failed")
-                handles.append(handle)
-                pointer = kernel32_local.GlobalLock(handle)
-                if not pointer:
-                    raise OSError("GlobalLock failed")
-                ctypes.memmove(pointer, data, len(data))
-                kernel32_local.GlobalUnlock(handle)
-                if not user32_local.SetClipboardData(fmt, handle):
-                    raise OSError("SetClipboardData failed")
-                handles.remove(handle)
-        finally:
-            user32_local.CloseClipboard()
-            for handle in handles:
-                kernel32_local.GlobalFree(handle)
-
-    def _capture_window_screenshot(self) -> None:
-        fg = user32.GetForegroundWindow()
-        appbar_hwnd = getattr(getattr(self, "appbar", None), "hwnd", None)
-        if not fg or fg == appbar_hwnd:
-            return
-        rect = wintypes.RECT()
-        if dwmapi.DwmGetWindowAttribute(fg, DWMWA_EXTENDED_FRAME_BOUNDS, ctypes.byref(rect), ctypes.sizeof(rect)) != 0:
-            if not user32.GetWindowRect(fg, ctypes.byref(rect)):
-                raise OSError("GetWindowRect failed")
-        bounds = (rect.left, rect.top, rect.right, rect.bottom)
-        if bounds[2] <= bounds[0] or bounds[3] <= bounds[1]:
-            return
-        self._capture_screenshot(bbox=bounds)
-
-    # --- Full-page capture (Alt+F9) and batch paste (Alt+F10) -----------
-    def _batch_hotkey_label(self) -> str:
-        raw = self.config.get("batch_hotkey") or BATCH_DEFAULT_HOTKEY
-        parsed = parse_hotkey(raw)
-        if parsed is None or not any(parsed[1:]):
-            return BATCH_DEFAULT_HOTKEY
-        return str(raw)
-
-    def _batch_prune_locked(self) -> None:
-        if not self._batch_items:
-            return
-        last = max(t for _path, t in self._batch_items)
-        if batch_expired(last, self.config.get("batch_expire_minutes", 10), time.time()):
-            self._batch_items = []
-
-    def _batch_record(self, file_path: str) -> int:
-        """Add a saved screenshot to the pending batch; return batch size."""
-        if not self.config.get("batch_enabled", True):
-            return 0
-        with self._batch_lock:
-            self._batch_prune_locked()
-            self._batch_items.append((file_path, time.time()))
-            return len(self._batch_items)
-
-    def _batch_paths(self) -> List[str]:
-        with self._batch_lock:
-            self._batch_prune_locked()
-            paths = [path for path, _t in self._batch_items if os.path.exists(path)]
-            keep = set(paths)
-            self._batch_items = [(path, t) for path, t in self._batch_items if path in keep]
-            return paths
-
-    def _batch_clear(self) -> None:
-        with self._batch_lock:
-            self._batch_items = []
-
-    def _batch_remove(self, file_path: str) -> None:
-        with self._batch_lock:
-            self._batch_items = [(path, t) for path, t in self._batch_items if path != file_path]
-
-    def _batch_text(self, vi: str, en: str) -> str:
-        return vi if self.config.get("studio_lang") == "vi" else en
-
-    def _open_screenshots_folder(self) -> None:
-        folder = self.screenshots_folder()
-        try:
-            os.makedirs(folder, exist_ok=True)
-            os.startfile(folder)  # type: ignore[attr-defined]
-        except Exception as exc:
-            _log_error("batch-folder", exc)
-
-    def _copy_batch(self, paths: List[str]) -> int:
-        """Copy the whole batch: file list for file-aware apps, last image
-        as a plain picture for the rest. Returns how many files went down."""
-        existing = [path for path in paths if os.path.exists(path)]
-        if not existing:
-            return 0
-        payloads: List[Tuple[int, bytes]] = [(15, build_hdrop_payload(existing))]
-        try:
-            with Image.open(existing[-1]) as last:
-                bmp = BytesIO()
-                last.convert("RGB").save(bmp, format="BMP")
-                payloads.append((8, bmp.getvalue()[14:]))
-        except Exception as exc:
-            _log_error("batch-copy-image", exc)
-        self._set_clipboard(payloads)
-        return len(existing)
-
-    def _batch_has_items(self) -> bool:
-        with self._batch_lock:
-            return len(self._batch_items) > 0
-
-    def _show_batch_badge(self, count: int) -> None:
-        try:
-            key = self._batch_hotkey_label()
-            if count == 0:
-                text = self._batch_text(
-                    f"● Đang gom: 0 ảnh · Chụp rồi Ctrl+V để dán ({key} để dừng)",
-                    f"● Live Batch: 0 · Capture then Ctrl+V ({key} to stop)",
-                )
-            else:
-                text = self._batch_text(
-                    f"● Đang gom: {count} ảnh · Bấm Ctrl+V để dán cả loạt",
-                    f"● Live Batch: {count} ready · Press Ctrl+V to paste all",
-                )
-            if self._batch_badge_win is not None and self._batch_badge_win.winfo_exists() and self._batch_badge_label is not None:
-                self._batch_badge_label.config(text=text)
-                self._batch_badge_win.update_idletasks()
-                x = max(0, self._batch_badge_win.winfo_screenwidth() - self._batch_badge_win.winfo_reqwidth() - 24)
-                y = max(0, self._batch_badge_win.winfo_screenheight() - self._batch_badge_win.winfo_reqheight() - 48)
-                self._batch_badge_win.geometry(f"+{x}+{y}")
-                return
-            win = tk.Toplevel(self.root)
-            self._batch_badge_win = win
-            win.overrideredirect(True)
-            win.attributes("-topmost", True)
-            win.configure(bg="#0f172a")
-            lbl = tk.Label(win, text=text, bg="#0f172a", fg="#38bdf8", padx=14, pady=9, font=("Segoe UI", 9, "bold"))
-            lbl.pack()
-            self._batch_badge_label = lbl
-            win.update_idletasks()
-            x = max(0, win.winfo_screenwidth() - win.winfo_reqwidth() - 24)
-            y = max(0, win.winfo_screenheight() - win.winfo_reqheight() - 48)
-            win.geometry(f"+{x}+{y}")
-            try:
-                hwnd = user32.GetParent(win.winfo_id()) or win.winfo_id()
-                st = user32.GetWindowLongW(hwnd, GWL_EXSTYLE)
-                user32.SetWindowLongW(hwnd, GWL_EXSTYLE, st | WS_EX_TOOLWINDOW | WS_EX_NOACTIVATE | WS_EX_TRANSPARENT)
-                user32.SetWindowDisplayAffinity(hwnd, 0x11)  # WDA_EXCLUDEFROMCAPTURE
-            except Exception:
-                pass
-        except Exception as exc:
-            _log_error("batch-badge", exc)
-
-    def _update_batch_badge(self, count: int) -> None:
-        if self._batch_recording:
-            self._show_batch_badge(count)
-
-    def _hide_batch_badge(self) -> None:
-        win = self._batch_badge_win
-        self._batch_badge_win = None
-        self._batch_badge_label = None
-        if win is not None:
-            try:
-                win.destroy()
-            except Exception:
-                pass
-
-    def _cancel_batch_paste_timer(self) -> None:
-        tid = self._batch_paste_timer
-        self._batch_paste_timer = None
-        if tid:
-            try:
-                self.root.after_cancel(tid)
-            except Exception:
-                pass
-
-    def _schedule_batch_auto_finish(self) -> None:
-        """Called on Ctrl+V while Live Batch is active: wait briefly for target app to read clipboard, then finish."""
-        if not self._batch_recording or not self._batch_has_items():
-            return
-        self._cancel_batch_paste_timer()
-        self._batch_paste_timer = self.root.after(600, self._complete_live_batch_after_paste)
-
-    def _complete_live_batch_after_paste(self) -> None:
-        self._batch_paste_timer = None
-        if not self._batch_recording:
-            return
-        count = len(self._batch_paths())
-        self._batch_recording = False
-        self._batch_clear()
-        self._hide_batch_badge()
-        if count:
-            self._show_screenshot_toast(self._batch_text(
-                f"Đã dán xong loạt {count} ảnh",
-                f"Finished live batch ({count} images)",
-            ))
-
-    def _toggle_live_batch(self) -> None:
-        self._cancel_batch_paste_timer()
-        if not self._batch_recording:
-            self._batch_clear()
-            self._batch_recording = True
-            self._show_batch_badge(0)
-        else:
-            count = len(self._batch_paths())
-            self._batch_recording = False
-            self._hide_batch_badge()
-            self._batch_clear()
-            if count:
-                self._show_screenshot_toast(self._batch_text(
-                    f"Đã dừng gom ({count} ảnh sẵn sàng — bấm Ctrl+V để dán)",
-                    f"Batch stopped ({count} images ready — press Ctrl+V)",
-                ))
-            else:
-                self._show_screenshot_toast(self._batch_text("Đã tắt chế độ gom ảnh", "Live batch cancelled"))
-
-    def _open_batch(self) -> None:
-        """Batch hotkey entry point; runs on the UI thread."""
-        if not self.config.get("batch_enabled", True):
-            return
-        mode = self.config.get("batch_mode") or "live"
-        if mode == "live":
-            self._toggle_live_batch()
-            return
-        if mode == "folder":
-            self._open_screenshots_folder()
-            return
-        paths = self._batch_paths()
-        if not paths:
-            self._show_screenshot_toast(self._batch_text("Chưa có ảnh nào trong loạt", "No screenshots in the batch yet"))
-            return
-        if mode == "instant":
-            self._finish_batch_copy(paths)
-            return
-        self._show_batch_preview(paths)
-
-    def _finish_batch_copy(self, paths: List[str]) -> None:
-        try:
-            copied = self._copy_batch(paths)
-        except Exception as exc:
-            _log_error("batch-copy", exc)
-            self._show_screenshot_toast(self._batch_text("Sao chép loạt thất bại", "Batch copy failed"))
-            return
-        if copied:
-            self._batch_clear()
-            self._show_screenshot_toast(self._batch_text(f"Đã sao chép {copied} ảnh", f"Copied {copied} images"))
-
-    def _close_batch_preview(self) -> None:
-        win = self._batch_preview_win
-        self._batch_preview_win = None
-        self._batch_preview_refs = []
-        if win is not None:
-            try:
-                win.destroy()
-            except Exception:
-                pass
-
-    def _show_batch_preview(self, paths: List[str]) -> None:
-        self._close_batch_preview()
-        try:
-            win = tk.Toplevel(self.root)
-            self._batch_preview_win = win
-            win.title(self._batch_text("Loạt ảnh chụp", "Screenshot Batch"))
-            win.attributes("-topmost", True)
-            win.configure(bg="#1c1c1f")
-            try:
-                win.iconbitmap(ensure_app_icon())
-            except Exception:
-                pass
-            shown = paths[:24]
-            cols = min(6, max(1, len(shown)))
-            grid = tk.Frame(win, bg="#1c1c1f")
-            grid.pack(padx=12, pady=(12, 4))
-            for idx, path in enumerate(shown):
-                cell = tk.Frame(grid, bg="#26262b", padx=4, pady=4)
-                cell.grid(row=idx // cols, column=idx % cols, padx=4, pady=4)
-                try:
-                    with Image.open(path) as img:
-                        thumb = img.convert("RGB")
-                        thumb.thumbnail((150, 94))
-                        buf = BytesIO()
-                        thumb.save(buf, format="PNG")
-                    photo = tk.PhotoImage(data=buf.getvalue())
-                    self._batch_preview_refs.append(photo)
-                    tk.Label(cell, image=photo, bg="#26262b").pack()
-                except Exception:
-                    tk.Label(cell, text=os.path.basename(path), bg="#26262b", fg="#f4f4f5",
-                             font=("Segoe UI", 8), wraplength=140).pack()
-                bar = tk.Frame(cell, bg="#26262b")
-                bar.pack(fill="x")
-                tk.Label(bar, text=str(idx + 1), bg="#26262b", fg="#a1a1aa", font=("Segoe UI", 8)).pack(side="left")
-                tk.Button(bar, text="×", command=lambda pth=path: self._batch_preview_remove(pth),
-                          bg="#3f3f46", fg="#f4f4f5", relief="flat", font=("Segoe UI", 9),
-                          padx=6, pady=0, cursor="hand2").pack(side="right")
-            if len(paths) > len(shown):
-                tk.Label(win, text=self._batch_text(f"+{len(paths) - len(shown)} ảnh nữa trong loạt",
-                                                    f"+{len(paths) - len(shown)} more in the batch"),
-                         bg="#1c1c1f", fg="#a1a1aa", font=("Segoe UI", 9)).pack()
-            footer = tk.Frame(win, bg="#1c1c1f")
-            footer.pack(fill="x", padx=12, pady=(4, 12))
-            tk.Label(footer, text=self._batch_text(f"Loạt: {len(paths)} ảnh", f"Batch: {len(paths)} images"),
-                     bg="#1c1c1f", fg="#f4f4f5", font=("Segoe UI", 10)).pack(side="left")
-
-            def do_copy() -> None:
-                current = self._batch_paths()
-                self._close_batch_preview()
-                if current:
-                    self._finish_batch_copy(current)
-
-            def do_clear() -> None:
-                self._batch_clear()
-                self._close_batch_preview()
-                self._show_screenshot_toast(self._batch_text("Đã xoá loạt", "Batch cleared"))
-
-            tk.Button(footer, text=self._batch_text("Đóng", "Close"), command=self._close_batch_preview,
-                      bg="#3f3f46", fg="#f4f4f5", relief="flat", font=("Segoe UI", 10),
-                      padx=12, pady=5, cursor="hand2").pack(side="right", padx=(6, 0))
-            tk.Button(footer, text=self._batch_text("Mở folder", "Open Folder"), command=self._open_screenshots_folder,
-                      bg="#3f3f46", fg="#f4f4f5", relief="flat", font=("Segoe UI", 10),
-                      padx=12, pady=5, cursor="hand2").pack(side="right", padx=(6, 0))
-            tk.Button(footer, text=self._batch_text("Xoá loạt", "Clear Batch"), command=do_clear,
-                      bg="#3f3f46", fg="#f4f4f5", relief="flat", font=("Segoe UI", 10),
-                      padx=12, pady=5, cursor="hand2").pack(side="right", padx=(6, 0))
-            tk.Button(footer, text=self._batch_text("Sao chép cả loạt", "Copy Whole Batch"), command=do_copy,
-                      bg="#0284c7", fg="#ffffff", relief="flat", font=("Segoe UI", 10, "bold"),
-                      padx=14, pady=5, cursor="hand2").pack(side="right")
-            win.bind("<Return>", lambda _e: do_copy())
-            win.bind("<Escape>", lambda _e: self._close_batch_preview())
-            win.protocol("WM_DELETE_WINDOW", self._close_batch_preview)
-            win.update_idletasks()
-            x = max(0, (win.winfo_screenwidth() - win.winfo_reqwidth()) // 2)
-            y = max(0, (win.winfo_screenheight() - win.winfo_reqheight()) // 2)
-            win.geometry(f"+{x}+{y}")
-            win.focus_force()
-        except Exception as exc:
-            _log_error("batch-preview", exc)
-            self._close_batch_preview()
-
-    def _batch_preview_remove(self, file_path: str) -> None:
-        self._batch_remove(file_path)
-        paths = self._batch_paths()
-        if not paths:
-            self._close_batch_preview()
-            self._show_screenshot_toast(self._batch_text("Chưa có ảnh nào trong loạt", "No screenshots in the batch yet"))
-            return
-        self._show_batch_preview(paths)
-
-    @staticmethod
-    def _wheel_scroll(notches: int) -> None:
-        """Mouse wheel at the cursor; positive notches scroll up."""
-        try:
-            user32.mouse_event.argtypes = [wintypes.DWORD, wintypes.DWORD, wintypes.DWORD, ctypes.c_int, ctypes.c_size_t]
-            user32.mouse_event.restype = None
-            user32.mouse_event(0x0800, 0, 0, int(notches) * 120, 0)
-        except Exception as exc:
-            _log_error("page-wheel", exc)
-
-    def _show_page_indicator(self, bounds: Tuple[int, int, int, int]) -> None:
-        self._hide_page_indicator()
-        try:
-            win = tk.Toplevel(self.root)
-            self._page_indicator_win = win
-            win.overrideredirect(True)
-            win.attributes("-topmost", True)
-            win.configure(bg="#18181b")
-            text = self._batch_text("Đang chụp toàn trang… Esc để huỷ", "Capturing full page… Esc to cancel")
-            tk.Label(win, text=text, bg="#18181b", fg="#f4f4f5", padx=14, pady=9, font=("Segoe UI", 9)).pack()
-            win.update_idletasks()
-            x = bounds[0] + max(0, (bounds[2] - bounds[0] - win.winfo_reqwidth()) // 2)
-            y = bounds[1] - win.winfo_reqheight() - 8
-            if y < 0:
-                y = max(0, win.winfo_screenheight() - win.winfo_reqheight() - 48)
-                x = max(0, win.winfo_screenwidth() - win.winfo_reqwidth() - 24)
-            win.geometry(f"+{x}+{y}")
-            # Keep the indicator out of the captured frames where Windows allows it.
-            try:
-                hwnd = user32.GetParent(win.winfo_id()) or win.winfo_id()
-                user32.SetWindowDisplayAffinity(hwnd, 0x11)  # WDA_EXCLUDEFROMCAPTURE
-            except Exception:
-                pass
-        except Exception as exc:
-            _log_error("page-indicator", exc)
-
-    def _hide_page_indicator(self) -> None:
-        win = self._page_indicator_win
-        self._page_indicator_win = None
-        if win is not None:
-            try:
-                win.destroy()
-            except Exception:
-                pass
-
-    def _capture_page_screenshot(self) -> None:
-        """Alt+F9: scroll the active window top to bottom, stitch one tall image."""
-        if self._page_capture_running:
-            return
-        fg = user32.GetForegroundWindow()
-        appbar_hwnd = getattr(getattr(self, "appbar", None), "hwnd", None)
-        if not fg or fg == appbar_hwnd or user32.IsIconic(fg):
-            return
-        rect = wintypes.RECT()
-        if dwmapi.DwmGetWindowAttribute(fg, DWMWA_EXTENDED_FRAME_BOUNDS, ctypes.byref(rect), ctypes.sizeof(rect)) != 0:
-            if not user32.GetWindowRect(fg, ctypes.byref(rect)):
-                raise OSError("GetWindowRect failed")
-        # Clamp capture bounds to the virtual screen so off-screen window borders never corrupt BitBlt
-        vx = user32.GetSystemMetrics(76)
-        vy = user32.GetSystemMetrics(77)
-        vw = max(1, user32.GetSystemMetrics(78))
-        vh = max(1, user32.GetSystemMetrics(79))
-        bounds = (
-            max(vx, rect.left),
-            max(vy, rect.top),
-            min(vx + vw, rect.right),
-            min(vy + vh, rect.bottom),
-        )
-        width, height = bounds[2] - bounds[0], bounds[3] - bounds[1]
-        if width <= 0 or height <= 0:
-            return
-        self._page_capture_running = True
-        cursor = POINT()
-        have_cursor = bool(user32.GetCursorPos(ctypes.byref(cursor)))
-        cancelled = False
-        try:
-            user32.SetCursorPos(bounds[0] + width // 2, bounds[1] + height // 2)
-            self._post_ui(lambda b=bounds: self._show_page_indicator(b))
-            time.sleep(0.18)
-
-            def is_corrupt_green(img: Any) -> bool:
-                """Detect solid/YUV-corrupted green frames returned by GPU/DWM mid-swap."""
-                try:
-                    tiny = img.convert("RGB").resize((32, 32))
-                    px = tiny.tobytes()
-                    green_hits = 0
-                    total_px = 32 * 32
-                    for i in range(0, len(px), 3):
-                        r_v, g_v, b_v = px[i], px[i + 1], px[i + 2]
-                        if g_v > 120 and g_v > r_v + 60 and g_v > b_v + 60:
-                            green_hits += 1
-                    return green_hits >= int(total_px * 0.90)
-                except Exception:
-                    return False
-
-            def grab() -> Any:
-                last_img = None
-                for _retry in range(4):
-                    img = ImageGrab.grab(bbox=bounds, all_screens=True).convert("RGB")
-                    if not is_corrupt_green(img):
-                        if last_img is not None:
-                            last_img.close()
-                        return img
-                    if last_img is not None:
-                        last_img.close()
-                    last_img = img
-                    time.sleep(0.12)
-                return last_img
-
-            def grab_stable() -> Tuple[Any, List[bytes]]:
-                """Wait out smooth scrolling: grab until two frames match."""
-                frame_cur = grab()
-                sigs_cur = row_signatures(frame_cur)
-                for _wait in range(13):
-                    if aborted():
-                        break
-                    time.sleep(0.15)
-                    next_frame = grab()
-                    next_sigs = row_signatures(next_frame)
-                    if next_sigs == sigs_cur:
-                        frame_cur.close()
-                        return next_frame, next_sigs
-                    frame_cur.close()
-                    frame_cur, sigs_cur = next_frame, next_sigs
-                return frame_cur, sigs_cur
-
-            def aborted() -> bool:
-                return bool(user32.GetAsyncKeyState(0x1B) & 0x8000) or user32.GetForegroundWindow() != fg
-
-            frame = grab()
-            actual_w, actual_h = frame.size
-            self._check_shot_size(frame, (width, height))
-            notches = max(2, int(actual_h * 0.6 / 60))
-            prev_sigs = row_signatures(frame)
-            # Back to the top of the page first.
-            for _step in range(60):
-                if aborted():
-                    cancelled = True
-                    return
-                self._wheel_scroll(notches)
-                next_top, sigs = grab_stable()
-                if sigs == prev_sigs:
-                    next_top.close()
-                    break
-                frame.close()
-                frame, prev_sigs = next_top, sigs
-            strips: List[Any] = []
-            footer = 0
-            total_height = actual_h
-            max_stitch_height = 16000  # Keep safely under Chromium/Windows 16,384px GPU texture limit
-            deadline = time.monotonic() + 60.0
-            first = True
-            frames_taken = 1
-            while frames_taken < 40 and total_height < max_stitch_height and time.monotonic() < deadline:
-                if aborted():
-                    cancelled = True
-                    return
-                # Scroll down; if the stitch cannot match, retry shorter
-                # steps instead of giving up mid-page.
-                shift = None
-                new_frame, new_sigs = None, prev_sigs
-                step = notches
-                for _attempt in range(4):
-                    self._wheel_scroll(-step)
-                    cand_frame, cand_sigs = grab_stable()
-                    if cand_sigs == prev_sigs:
-                        cand_frame.close()
-                        break  # truly at the bottom
-                    shift = find_frame_shift(prev_sigs, cand_sigs)
-                    if shift:
-                        new_frame, new_sigs = cand_frame, cand_sigs
-                        break
-                    cand_frame.close()
-                    # Scrolled too far to match: back up, then try half.
-                    self._wheel_scroll(step)
-                    tmp_f, _ = grab_stable()
-                    tmp_f.close()
-                    step = max(1, step // 2)
-                if not shift or new_frame is None:
-                    break
-                footer = sticky_footer_height(prev_sigs, new_sigs, shift)
-                top_cut = max(0, actual_h - footer - shift)
-                bot_cut = max(top_cut + 1, actual_h - footer)
-                if first:
-                    strips.append(frame.crop((0, 0, actual_w, max(1, actual_h - footer))).copy())
-                    first = False
-                strips.append(new_frame.crop((0, top_cut, actual_w, bot_cut)).copy())
-                total_height += (bot_cut - top_cut)
-                frames_taken += 1
-                frame.close()
-                frame, prev_sigs = new_frame, new_sigs
-                target = int(actual_h * 0.6)
-                if shift > 0:
-                    notches = max(1, min(40, round(notches * target / shift)))
-            if first:
-                # The page does not scroll: one frame, like a window capture.
-                self._save_screenshot(frame, suffix="-page")
-                frame.close()
-                return
-            if footer:
-                strips.append(frame.crop((0, max(0, actual_h - footer), actual_w, actual_h)).copy())
-            frame.close()
-            final_h = min(max_stitch_height, sum(strip.height for strip in strips))
-            result = Image.new("RGB", (actual_w, final_h), (255, 255, 255))
-            y = 0
-            for strip in strips:
-                if y >= final_h:
-                    strip.close()
-                    continue
-                if y + strip.height > final_h:
-                    cropped = strip.crop((0, 0, actual_w, final_h - y))
-                    result.paste(cropped, (0, y))
-                    cropped.close()
-                else:
-                    result.paste(strip, (0, y))
-                y += strip.height
-                strip.close()
-            self._save_screenshot(result, suffix="-page")
-            result.close()
-        finally:
-            self._post_ui(self._hide_page_indicator)
-            if have_cursor:
-                try:
-                    user32.SetCursorPos(cursor.x, cursor.y)
-                except Exception:
-                    pass
-            self._page_capture_running = False
-            if cancelled:
-                self._post_ui(lambda: self._show_screenshot_toast(
-                    self._batch_text("Đã huỷ chụp toàn trang", "Full-page capture cancelled")))
-
-    def _start_region_select(self) -> None:
-        if getattr(self, "_region_select_open", False):
-            return
-        try:
-            pt = POINT()
-            if not user32.GetCursorPos(ctypes.byref(pt)):
-                return
-            bounds = monitor_bounds(pt.x, pt.y)
-        except Exception as exc:
-            _log_error("screenshot-region", exc)
-            return
-        if bounds is None:
-            return
-        self._region_select_open = True
-        try:
-            overlay = tk.Toplevel(self.root)
-            overlay.overrideredirect(True)
-            overlay.attributes("-topmost", True)
-            overlay.attributes("-alpha", 0.30)
-            overlay.configure(bg="#000000")
-            overlay.geometry(f"{bounds[2] - bounds[0]}x{bounds[3] - bounds[1]}+{bounds[0]}+{bounds[1]}")
-            canvas = tk.Canvas(overlay, bg="#000000", highlightthickness=0, cursor="crosshair")
-            canvas.pack(fill="both", expand=True)
-            state: Dict[str, Any] = {"x1": None, "y1": None, "rect": None}
-
-            def finish() -> None:
-                self._region_select_open = False
-                try:
-                    overlay.destroy()
-                except Exception:
-                    pass
-
-            def cancel(_event: Any = None) -> None:
-                finish()
-
-            def on_press(event: Any) -> None:
-                state["x1"], state["y1"] = event.x_root, event.y_root
-                if state["rect"] is not None:
-                    canvas.delete(state["rect"])
-                    state["rect"] = None
-
-            def on_drag(event: Any) -> None:
-                if state["x1"] is None:
-                    return
-                if state["rect"] is not None:
-                    canvas.delete(state["rect"])
-                state["rect"] = canvas.create_rectangle(state["x1"] - bounds[0], state["y1"] - bounds[1], event.x_root - bounds[0], event.y_root - bounds[1], outline="#38bdf8", width=2)
-
-            def on_release(event: Any) -> None:
-                if state["x1"] is None:
-                    cancel()
-                    return
-                left, top, right, bottom = normalize_shot_rect(state["x1"], state["y1"], event.x_root, event.y_root)
-                left = max(bounds[0], left)
-                top = max(bounds[1], top)
-                right = min(bounds[2], right)
-                bottom = min(bounds[3], bottom)
-                if right <= left or bottom <= top:
-                    cancel()
-                    return
-                rect = (left, top, right, bottom)
-                try:
-                    overlay.withdraw()
-                except Exception:
-                    pass
-
-                def deliver() -> None:
-                    finish()
-                    self._screenshot_queue.put_nowait(("bbox", rect))
-
-                try:
-                    overlay.after(60, deliver)
-                except Exception:
-                    deliver()
-
-            canvas.bind("<Button-1>", on_press)
-            canvas.bind("<B1-Motion>", on_drag)
-            canvas.bind("<ButtonRelease-1>", on_release)
-            overlay.bind("<Escape>", cancel)
-            overlay.bind("<Button-3>", cancel)
-        except Exception as exc:
-            self._region_select_open = False
-            _log_error("screenshot-region", exc)
-
-    def _show_screenshot_toast(self, filename: str) -> None:
-        try:
-            toast = tk.Toplevel(self.root)
-            toast.overrideredirect(True)
-            toast.attributes("-topmost", True)
-            toast.configure(bg="#18181b")
-            tk.Label(toast, text=filename, bg="#18181b", fg="#f4f4f5", padx=14, pady=9, font=("Segoe UI", 9)).pack()
-            toast.update_idletasks()
-            x = max(0, toast.winfo_screenwidth() - toast.winfo_reqwidth() - 24)
-            y = max(0, toast.winfo_screenheight() - toast.winfo_reqheight() - 48)
-            toast.geometry(f"+{x}+{y}")
-            toast.after(1000, toast.destroy)
-        except Exception as exc:
-            _log_error("screenshot-toast", exc)
-
     def reload_config_immediately(self) -> None:
         def _apply() -> None:
             self.config = load_config_data()
@@ -3194,24 +2183,6 @@ class LehaVortexSuite:
                     if slot and mods.get("snap_grid", True):
                         self._post_ui(lambda s=slot: self.snap.switch_monitor_layout(s))
                         return 1
-
-                    if not win and mods.get("screenshot", True):
-                        shot_keys = normalized_screenshot_hotkeys(self.config)
-                        for shot_mode in ("full", "region", "window", "page"):
-                            if hotkey_matches(shot_keys.get(shot_mode), vk, ctrl, alt, shift):
-                                self._screenshot_queue.put_nowait(shot_mode)
-                                return 1
-                        if self.config.get("batch_enabled", True):
-                            batch_key = parse_hotkey(self.config.get("batch_hotkey") or BATCH_DEFAULT_HOTKEY)
-                            if batch_key is None or not any(batch_key[1:]):
-                                batch_key = parse_hotkey(BATCH_DEFAULT_HOTKEY)
-                            if hotkey_matches(batch_key, vk, ctrl, alt, shift):
-                                self._post_ui(self._open_batch)
-                                return 1
-
-                    if ctrl and not alt and not shift and not win and vk == 0x56:
-                        if self._batch_recording and self._batch_has_items():
-                            self._post_ui(self._schedule_batch_auto_finish)
 
                     if ctrl and alt and not shift and not win:
                         if vk == 0x48:

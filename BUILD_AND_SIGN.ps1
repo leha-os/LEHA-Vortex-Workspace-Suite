@@ -35,7 +35,6 @@ python -m PyInstaller --noconfirm --clean --onefile --windowed `
     --hidden-import "PIL.Image" `
     --hidden-import "PIL.ImageDraw" `
     --hidden-import "PIL.ImageFont" `
-    --hidden-import "PIL.ImageGrab" `
     --hidden-import "comtypes" `
     --collect-all "comtypes" `
     "vortex_suite.py"
@@ -68,14 +67,14 @@ if ($sig.Status -ne "Valid") {
 }
 
 # Publish a clean release in the source folder (Portable Release ZIP & Source Backup ZIP)
-$releaseDir = Join-Path $dir "dist\LEHA_Vortex_Workspace_Suite_v1.3.11_Signed"
+$releaseDir = Join-Path $dir "dist\LEHA_Vortex_Workspace_Suite_v1.3.14_Signed"
 New-Item -ItemType Directory -Force -Path $releaseDir | Out-Null
 Copy-Item -LiteralPath $exePath -Destination $releaseDir -Force
 Copy-Item -LiteralPath (Join-Path $dir "LICENSE") -Destination $releaseDir -Force -ErrorAction SilentlyContinue
 Copy-Item -LiteralPath (Join-Path $dir "README.md") -Destination $releaseDir -Force -ErrorAction SilentlyContinue
 
-$relZip = Join-Path $dir "LEHA_Vortex_Workspace_Suite_v1.3.11_Signed.zip"
-$srcZip = Join-Path $dir "LEHA_Vortex_Workspace_Suite_v1.3.11_Source.zip"
+$relZip = Join-Path $dir "LEHA_Vortex_Workspace_Suite_v1.3.14_Signed.zip"
+$srcZip = Join-Path $dir "LEHA_Vortex_Workspace_Suite_v1.3.14_Source.zip"
 Remove-Item -LiteralPath $relZip, $srcZip -Force -ErrorAction SilentlyContinue
 
 Compress-Archive -Path "$releaseDir\*" -DestinationPath $relZip -CompressionLevel Optimal
