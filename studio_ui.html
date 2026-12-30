@@ -6,318 +6,827 @@
 <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0%25' stop-color='%230a84ff'/%3E%3Cstop offset='100%25' stop-color='%2338bdf8'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='64' height='64' rx='16' fill='url(%23g)'/%3E%3Crect x='14' y='26' width='36' height='12' rx='6' fill='%23ffffff'/%3E%3C/svg%3E">
 <style>
   :root{
-    --bg:#121318;--sidebar:#181a21;--card:#1c1e26;--border:rgba(255,255,255,0.08);
-    --text:#f5f5f7;--muted:#8e92a4;--accent:#0a84ff;--accent-soft:rgba(10,132,255,0.16);
-    --ctrl-bg:#242731;--shadow:0 8px 24px rgba(0,0,0,0.32)
+    --bg:#0b0d13;
+    --sidebar:#0f121a;
+    --card:#141822;
+    --card-hover:#181d2a;
+    --border:rgba(255,255,255,0.075);
+    --border-strong:rgba(255,255,255,0.13);
+    --text:#f3f4f8;
+    --text-2:#c7ccd9;
+    --muted:#878ea3;
+    --accent:#2b8cff;
+    --accent-2:#38bdf8;
+    --accent-soft:rgba(43,140,255,0.14);
+    --accent-ring:rgba(56,189,248,0.34);
+    --ctrl-bg:#1b2030;
+    --ctrl-hover:#232a3e;
+    --green:#22c55e;
+    --green-soft:rgba(34,197,94,0.14);
+    --shadow:0 10px 30px rgba(0,0,0,0.36);
+    --shadow-sm:0 2px 8px rgba(0,0,0,0.22);
   }
   body.light{
-    --bg:#f2f2f7;--sidebar:#ffffff;--card:#ffffff;--border:rgba(0,0,0,0.08);
-    --text:#1c1c1e;--muted:#6e6e73;--accent:#007aff;--accent-soft:rgba(0,122,255,0.12);
-    --ctrl-bg:#f2f2f7;--shadow:0 4px 16px rgba(0,0,0,0.06)
+    --bg:#f3f5f9;
+    --sidebar:#ffffff;
+    --card:#ffffff;
+    --card-hover:#f8fafc;
+    --border:rgba(15,23,42,0.08);
+    --border-strong:rgba(15,23,42,0.15);
+    --text:#0f172a;
+    --text-2:#334155;
+    --muted:#64748b;
+    --accent:#0070f3;
+    --accent-2:#0284c7;
+    --accent-soft:rgba(0,112,243,0.10);
+    --accent-ring:rgba(0,112,243,0.28);
+    --ctrl-bg:#eef2f7;
+    --ctrl-hover:#e2e8f0;
+    --green:#16a34a;
+    --green-soft:rgba(22,163,74,0.12);
+    --shadow:0 6px 22px rgba(15,23,42,0.06);
+    --shadow-sm:0 1px 4px rgba(15,23,42,0.06);
   }
-  *{box-sizing:border-box;margin:0;padding:0;font-family:-apple-system,BlinkMacSystemFont,'SF Pro Display','Segoe UI Variable','Segoe UI',sans-serif;-webkit-font-smoothing:antialiased;text-rendering:optimizeLegibility;user-select:none}
-  html,body{height:100%;overflow:hidden;background:var(--bg);color:var(--text);transition:background 0.2s,color 0.2s}
+  *{box-sizing:border-box;margin:0;padding:0;font-family:-apple-system,BlinkMacSystemFont,'SF Pro Text','Segoe UI Variable Text','Segoe UI',system-ui,sans-serif;-webkit-font-smoothing:antialiased;text-rendering:optimizeLegibility;user-select:none}
+  html,body{height:100%;overflow:hidden;background:var(--bg);color:var(--text);transition:background 0.2s ease,color 0.2s ease}
   body{display:flex}
-  .sidebar{width:236px;background:var(--sidebar);border-right:1px solid var(--border);padding:20px 14px;display:flex;flex-direction:column;gap:6px;flex-shrink:0}
-  .brand{display:flex;align-items:center;gap:11px;padding:2px 8px 16px;border-bottom:1px solid var(--border);margin-bottom:8px}
-  .app-icon{width:36px;height:36px;border-radius:10px;background:linear-gradient(135deg,#0a84ff,#38bdf8);display:flex;align-items:center;justify-content:center;box-shadow:0 4px 12px rgba(10,132,255,0.35);flex-shrink:0}
+
+  /* Sidebar */
+  .sidebar{
+    width:248px;background:var(--sidebar);border-right:1px solid var(--border);
+    padding:20px 14px 16px;display:flex;flex-direction:column;gap:4px;flex-shrink:0;
+  }
+  .brand{
+    display:flex;align-items:center;gap:12px;padding:4px 8px 18px;
+    border-bottom:1px solid var(--border);margin-bottom:12px;
+  }
+  .app-icon{
+    width:38px;height:38px;border-radius:11px;
+    background:linear-gradient(135deg,#0a84ff,#38bdf8);
+    display:flex;align-items:center;justify-content:center;
+    box-shadow:0 6px 16px rgba(10,132,255,0.34),inset 0 1px 0 rgba(255,255,255,0.35);
+    flex-shrink:0;
+  }
   .app-icon span{width:20px;height:7px;border-radius:99px;background:#fff;display:block}
-  .brand h1{font-size:14px;font-weight:700;letter-spacing:-0.2px}
-  .brand small{font-size:11px;color:var(--muted)}
-  .nav-btn{padding:10px 13px;border-radius:10px;font-size:13px;font-weight:500;color:var(--muted);cursor:pointer;transition:all 0.16s ease}
-  .nav-btn:hover{color:var(--text);background:rgba(128,128,128,0.08)}
-  .nav-btn.active{background:var(--accent-soft);color:var(--accent);font-weight:600}
-  .license-box{margin-top:auto;padding:12px 10px 2px;border-top:1px solid var(--border);font-size:11px;color:var(--muted);line-height:1.45}
+  .brand-meta h1{font-size:14.5px;font-weight:700;letter-spacing:-0.25px;line-height:1.2}
+  .brand-sub{display:flex;align-items:center;gap:6px;margin-top:3px}
+  .ver-pill{
+    font-size:10.5px;font-weight:700;color:var(--accent-2);
+    background:var(--accent-soft);padding:1.5px 6px;border-radius:99px;letter-spacing:0.2px;
+  }
+  .brand-author{font-size:11px;color:var(--muted)}
+
+  .nav-group-lbl{
+    font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:1.1px;
+    color:var(--muted);padding:4px 12px 6px;opacity:0.8;
+  }
+  .nav-btn{
+    display:flex;align-items:center;gap:11px;padding:9.5px 12px;border-radius:10px;
+    font-size:13px;font-weight:500;color:var(--muted);cursor:pointer;
+    transition:all 0.16s ease;position:relative;border:1px solid transparent;
+  }
+  .nav-btn svg{width:17px;height:17px;flex-shrink:0;opacity:0.78;transition:opacity 0.15s}
+  .nav-btn:hover{color:var(--text);background:rgba(128,128,128,0.07)}
+  .nav-btn:hover svg{opacity:1}
+  .nav-btn.active{
+    background:var(--accent-soft);color:var(--accent);font-weight:600;
+    border-color:rgba(56,189,248,0.18);
+  }
+  .nav-btn.active svg{opacity:1;color:var(--accent)}
+
+  .sidebar-footer{
+    margin-top:auto;padding-top:14px;border-top:1px solid var(--border);
+    display:flex;flex-direction:column;gap:10px;
+  }
+  .engine-status{
+    display:flex;align-items:center;gap:8px;padding:8px 11px;border-radius:10px;
+    background:var(--green-soft);border:1px solid rgba(34,197,94,0.22);
+    font-size:11.5px;font-weight:600;color:var(--green);
+  }
+  .pulse-dot{
+    width:7px;height:7px;border-radius:50%;background:var(--green);
+    box-shadow:0 0 0 3px rgba(34,197,94,0.24);flex-shrink:0;
+  }
+  .license-box{padding:0 6px;font-size:10.5px;color:var(--muted);line-height:1.5;opacity:0.85}
+
+  /* Main Area */
   .main{flex:1;display:flex;flex-direction:column;min-width:0;height:100%}
-  .topbar{padding:14px 24px;border-bottom:1px solid var(--border);display:flex;justify-content:space-between;align-items:center;flex-shrink:0}
-  .topbar h2{font-size:16px;font-weight:700;letter-spacing:-0.3px}
-  .top-actions{display:flex;gap:8px;align-items:center}
-  .pill-btn{background:var(--card);border:1px solid var(--border);color:var(--text);padding:6px 14px;border-radius:99px;font-size:12px;font-weight:600;cursor:pointer;transition:0.15s;box-shadow:var(--shadow)}
-  .pill-btn:hover{border-color:var(--accent);color:var(--accent)}
-  .scroller{flex:1;overflow-y:auto;overflow-x:hidden;padding:20px 24px 36px;scroll-behavior:smooth;-webkit-overflow-scrolling:touch}
+  .topbar{
+    height:62px;padding:0 28px;border-bottom:1px solid var(--border);
+    display:flex;justify-content:space-between;align-items:center;flex-shrink:0;
+    background:var(--bg);
+  }
+  .topbar-left{display:flex;flex-direction:column;gap:2px}
+  .topbar h2{font-size:17px;font-weight:700;letter-spacing:-0.35px}
+  .topbar-sub{font-size:12px;color:var(--muted)}
+  .top-actions{display:flex;gap:10px;align-items:center}
+
+  .scroller{flex:1;overflow-y:auto;overflow-x:hidden;padding:24px 28px 44px;scroll-behavior:smooth}
   .scroller::-webkit-scrollbar{width:7px}
   .scroller::-webkit-scrollbar-track{background:transparent}
-  .scroller::-webkit-scrollbar-thumb{background:rgba(130,135,150,0.35);border-radius:99px}
-  .scroller::-webkit-scrollbar-thumb:hover{background:rgba(130,135,150,0.6)}
-  .page{display:none;flex-direction:column;gap:16px}.page.active{display:flex}
-  .card{background:var(--card);border:1px solid var(--border);border-radius:16px;padding:16px 18px;display:flex;flex-direction:column;gap:14px;box-shadow:var(--shadow)}
-  .card-hdr{font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:0.8px;color:var(--muted)}
-  .row{display:flex;justify-content:space-between;align-items:center;gap:14px}
-  .row-title{font-size:13.5px;font-weight:500;letter-spacing:-0.1px}
-  .row-desc{font-size:11.5px;color:var(--muted);margin-top:2px;line-height:1.35}
-  .row-ctrl{display:flex;align-items:center;gap:10px;flex-shrink:0}
-  .kbd{background:var(--ctrl-bg);border:1px solid var(--border);padding:4px 9px;border-radius:7px;font-family:'SF Mono',Consolas,monospace;font-size:11px;font-weight:600;color:var(--accent)}
-  .ios-sw{position:relative;width:44px;height:24px;background:rgba(120,120,128,0.32);border-radius:99px;cursor:pointer;transition:background 0.22s cubic-bezier(.4,0,.2,1);flex-shrink:0}
-  .ios-sw.on{background:#34c759}
-  .ios-sw::after{content:'';position:absolute;top:2px;left:2px;width:20px;height:20px;background:#fff;border-radius:50%;box-shadow:0 2px 5px rgba(0,0,0,0.25);transition:transform 0.22s cubic-bezier(.4,0,.2,1)}
+  .scroller::-webkit-scrollbar-thumb{background:rgba(130,138,160,0.28);border-radius:99px}
+  .scroller::-webkit-scrollbar-thumb:hover{background:rgba(130,138,160,0.52)}
+
+  .content-wrap{max-width:920px;margin:0 auto;width:100%}
+  .page{display:none;flex-direction:column;gap:18px}
+  .page.active{display:flex;animation:fadeSlide 0.18s ease}
+  @keyframes fadeSlide{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:translateY(0)}}
+
+  /* Cards & Rows */
+  .card{
+    background:var(--card);border:1px solid var(--border);border-radius:16px;
+    padding:18px 20px;display:flex;flex-direction:column;box-shadow:var(--shadow);
+  }
+  .card-top{
+    display:flex;justify-content:space-between;align-items:center;gap:12px;
+    margin-bottom:14px;
+  }
+  .card-hdr{
+    font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:0.9px;color:var(--muted);
+  }
+  .card-sub{font-size:12px;color:var(--muted);margin-top:3px;line-height:1.4}
+
+  .row-list{display:flex;flex-direction:column}
+  .row{
+    display:flex;justify-content:space-between;align-items:center;gap:18px;
+    padding:12px 0;border-top:1px solid var(--border);
+  }
+  .row:first-child{border-top:none;padding-top:2px}
+  .row:last-child{padding-bottom:2px}
+  .row-main{display:flex;align-items:center;gap:12px;min-width:0}
+  .row-ico{
+    width:34px;height:34px;border-radius:9px;display:flex;align-items:center;justify-content:center;
+    background:var(--ctrl-bg);border:1px solid var(--border);color:var(--accent-2);flex-shrink:0;
+  }
+  .row-ico svg{width:16px;height:16px}
+  .row-ico.mint{color:#34d399;background:rgba(16,185,129,0.12);border-color:rgba(16,185,129,0.22)}
+  .row-ico.amber{color:#fbbf24;background:rgba(245,158,11,0.12);border-color:rgba(245,158,11,0.22)}
+  .row-ico.purple{color:#c084fc;background:rgba(168,85,247,0.12);border-color:rgba(168,85,247,0.22)}
+  .row-ico.blue{color:#38bdf8;background:rgba(14,165,233,0.12);border-color:rgba(14,165,233,0.22)}
+
+  .row-title{font-size:13.5px;font-weight:600;letter-spacing:-0.1px;color:var(--text)}
+  .row-desc{font-size:12px;color:var(--muted);margin-top:2px;line-height:1.4}
+  .row-ctrl{display:flex;align-items:center;gap:10px;flex-shrink:0;flex-wrap:wrap;justify-content:flex-end}
+
+  /* Tactile Keycaps */
+  .kbd-group{display:inline-flex;align-items:center;gap:5px;flex-wrap:wrap}
+  .kbd{
+    display:inline-flex;align-items:center;justify-content:center;
+    background:var(--ctrl-bg);border:1px solid var(--border-strong);
+    border-bottom-width:2px;padding:3.5px 8px;border-radius:7px;
+    font-family:'SF Mono','Cascadia Code',Consolas,monospace;
+    font-size:11px;font-weight:600;color:var(--text-2);letter-spacing:0.1px;
+  }
+  .kbd.accent{color:var(--accent-2);border-color:rgba(56,189,248,0.28);background:var(--accent-soft)}
+
+  /* iOS Switch */
+  .ios-sw{
+    position:relative;width:44px;height:24px;background:rgba(120,128,148,0.32);
+    border-radius:99px;cursor:pointer;transition:background 0.2s cubic-bezier(.4,0,.2,1);flex-shrink:0;
+  }
+  .ios-sw.on{background:#22c55e}
+  .ios-sw::after{
+    content:'';position:absolute;top:2px;left:2px;width:20px;height:20px;
+    background:#fff;border-radius:50%;box-shadow:0 2px 5px rgba(0,0,0,0.28);
+    transition:transform 0.2s cubic-bezier(.4,0,.2,1);
+  }
   .ios-sw.on::after{transform:translateX(20px)}
-  .seg{display:inline-flex;background:var(--ctrl-bg);padding:3px;border-radius:10px;border:1px solid var(--border)}
-  .seg-item{padding:5px 12px;border-radius:8px;font-size:12px;font-weight:500;color:var(--muted);cursor:pointer;transition:0.15s}
-  .seg-item.active{background:var(--card);color:var(--accent);font-weight:600;box-shadow:0 1px 4px rgba(0,0,0,0.15)}
-  .slider-box{display:flex;align-items:center;gap:10px;width:215px}
-  input[type="range"]{-webkit-appearance:none;flex:1;height:5px;background:rgba(128,128,128,0.28);border-radius:99px;outline:none}
-  input[type="range"]::-webkit-slider-thumb{-webkit-appearance:none;width:17px;height:17px;border-radius:50%;background:#fff;border:2px solid var(--accent);box-shadow:0 2px 6px rgba(0,0,0,0.25);cursor:pointer}
-  .badge-val{font-size:12px;font-weight:700;color:var(--accent);width:46px;text-align:right;font-variant-numeric:tabular-nums}
-  .color-wrap{display:flex;align-items:center;gap:8px}
-  .swatch{position:relative;width:28px;height:28px;border-radius:8px;border:1px solid var(--border);overflow:hidden;cursor:pointer}
-  .swatch input{position:absolute;inset:-6px;width:42px;height:42px;opacity:0;cursor:pointer}
-  .hex-lbl{font-family:Consolas,monospace;font-size:11px;color:var(--muted);width:56px}
-  select{background:var(--ctrl-bg);border:1px solid var(--border);color:var(--text);padding:7px 12px;border-radius:10px;font-size:13px;outline:none}
-  .btn-act{background:var(--accent);color:#fff;border:none;padding:8px 16px;border-radius:10px;font-size:12.5px;font-weight:600;cursor:pointer;transition:0.15s}
-  .btn-act:hover{opacity:0.9}
-  .btn-sub{background:var(--ctrl-bg);color:var(--text);border:1px solid var(--border);padding:7px 12px;border-radius:10px;font-size:12px;font-weight:500;cursor:pointer}
-  .btn-sub:hover{border-color:var(--accent);color:var(--accent)}
-  .zone-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
-  .z-card{background:var(--ctrl-bg);border:2px solid transparent;border-radius:12px;padding:10px;cursor:pointer;transition:0.15s}
-  .z-card.sel{border-color:var(--accent);background:var(--accent-soft)}
-  .z-prev{height:58px;background:var(--bg);border-radius:8px;position:relative;margin-top:6px;overflow:hidden}
-  .z-box{position:absolute;background:rgba(10,132,255,0.25);border:1px solid var(--accent);border-radius:4px;display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:700}
-  .ed-canvas{width:100%;height:185px;background:var(--ctrl-bg);border:1.5px dashed var(--accent);border-radius:12px;position:relative;cursor:crosshair;overflow:hidden}
-  .preset-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
-  .multi-item{display:flex;justify-content:space-between;align-items:center;padding:8px 12px;background:var(--ctrl-bg);border-radius:10px}
+
+  /* Segmented Control */
+  .seg{
+    display:inline-flex;background:var(--ctrl-bg);padding:3px;border-radius:10px;
+    border:1px solid var(--border);gap:2px;
+  }
+  .seg-item{
+    padding:5px 12px;border-radius:7.5px;font-size:12px;font-weight:500;color:var(--muted);
+    cursor:pointer;transition:all 0.15s ease;display:inline-flex;align-items:center;gap:5px;
+  }
+  .seg-item:hover{color:var(--text)}
+  .seg-item.active{
+    background:var(--card);color:var(--accent);font-weight:600;box-shadow:var(--shadow-sm);
+  }
+
+  /* Range Sliders */
+  .slider-box{display:flex;align-items:center;gap:12px;width:228px}
+  input[type="range"]{
+    -webkit-appearance:none;flex:1;height:5px;border-radius:99px;outline:none;cursor:pointer;
+    background:rgba(130,140,165,0.28);
+  }
+  input[type="range"]::-webkit-slider-thumb{
+    -webkit-appearance:none;width:16px;height:16px;border-radius:50%;background:#fff;
+    border:2.5px solid var(--accent);box-shadow:0 2px 6px rgba(0,0,0,0.3);cursor:pointer;
+    transition:transform 0.12s ease;
+  }
+  input[type="range"]::-webkit-slider-thumb:hover{transform:scale(1.12)}
+  .badge-val{
+    font-size:12px;font-weight:700;color:var(--accent-2);width:48px;text-align:right;
+    font-variant-numeric:tabular-nums;
+  }
+
+  /* Color Swatches */
+  .color-wrap{display:inline-flex;align-items:center;gap:8px;background:var(--ctrl-bg);padding:4px 8px 4px 10px;border-radius:9px;border:1px solid var(--border)}
+  .swatch{
+    position:relative;width:24px;height:24px;border-radius:6px;border:1px solid rgba(255,255,255,0.18);
+    overflow:hidden;cursor:pointer;flex-shrink:0;
+  }
+  .swatch input{position:absolute;inset:-6px;width:40px;height:40px;opacity:0;cursor:pointer}
+  .hex-lbl{font-family:'SF Mono',Consolas,monospace;font-size:11px;font-weight:600;color:var(--text-2);width:54px}
+
+  /* Inputs & Buttons */
+  select{
+    background:var(--ctrl-bg);border:1px solid var(--border-strong);color:var(--text);
+    padding:7px 12px;border-radius:9px;font-size:12.5px;font-weight:500;outline:none;cursor:pointer;
+  }
+  select:focus{border-color:var(--accent)}
+  .btn-act{
+    background:linear-gradient(180deg,#2b8cff,#0070f3);color:#fff;border:none;
+    padding:8px 16px;border-radius:9px;font-size:12.5px;font-weight:600;cursor:pointer;
+    box-shadow:0 3px 10px rgba(10,132,255,0.32);transition:all 0.15s ease;
+  }
+  .btn-act:hover{filter:brightness(1.08);transform:translateY(-0.5px)}
+  .btn-sub{
+    background:var(--ctrl-bg);color:var(--text-2);border:1px solid var(--border-strong);
+    padding:6.5px 12px;border-radius:9px;font-size:12px;font-weight:600;cursor:pointer;
+    transition:all 0.15s ease;
+  }
+  .btn-sub:hover{border-color:var(--accent);color:var(--accent);background:var(--accent-soft)}
+
+  /* 3x2 Hotkey Grid */
+  .hotkey-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:4px}
+  .hk-tile{
+    display:flex;justify-content:space-between;align-items:center;
+    background:var(--ctrl-bg);border:1px solid var(--border);border-radius:11px;
+    padding:10px 12px;transition:border-color 0.15s;
+  }
+  .hk-tile:hover{border-color:var(--border-strong)}
+  .hk-slot-lbl{font-size:12.5px;font-weight:600;color:var(--text-2)}
+  .hk-btn{
+    min-width:68px;text-align:center;font-family:'SF Mono',Consolas,monospace;
+    font-size:11.5px;font-weight:700;padding:5px 10px;border-radius:7px;
+    background:var(--card);color:var(--accent-2);border:1px solid var(--border-strong);
+    cursor:pointer;transition:all 0.15s;
+  }
+  .hk-btn:hover{border-color:var(--accent);box-shadow:0 0 0 2px var(--accent-soft)}
+  .hk-btn.listening{background:var(--accent);color:#fff;border-color:var(--accent)}
+  .warn-line{font-size:12px;color:#f59e0b;margin-top:10px;min-height:16px;font-weight:500}
+
+  /* Zone Grid */
+  .zone-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
+  .z-card{
+    background:var(--ctrl-bg);border:1.5px solid var(--border);border-radius:12px;
+    padding:11px;cursor:pointer;transition:all 0.16s ease;
+  }
+  .z-card:hover{border-color:var(--border-strong);transform:translateY(-1px)}
+  .z-card.sel{border-color:var(--accent);background:var(--accent-soft);box-shadow:0 0 0 1px var(--accent-ring)}
+  .z-head{display:flex;justify-content:space-between;align-items:center;font-size:12px;font-weight:600;gap:6px}
+  .z-prev{height:64px;background:var(--bg);border-radius:8px;position:relative;margin-top:8px;overflow:hidden;border:1px solid var(--border)}
+  .z-box{
+    position:absolute;background:rgba(43,140,255,0.22);border:1px solid rgba(56,189,248,0.75);
+    border-radius:4px;display:flex;align-items:center;justify-content:center;
+    font-size:11px;font-weight:700;color:var(--text);
+  }
+
+  /* Layout Editor */
+  .ed-canvas{
+    width:100%;height:200px;background:var(--bg);
+    background-image:radial-gradient(rgba(148,163,184,0.16) 1px,transparent 1px);
+    background-size:16px 16px;
+    border:1.5px dashed rgba(56,189,248,0.55);border-radius:12px;
+    position:relative;cursor:crosshair;overflow:hidden;margin-bottom:12px;
+  }
+  .ed-toolbar{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+
+  /* Visual Color Presets */
+  .preset-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+  .preset-card{
+    display:flex;align-items:center;justify-content:space-between;gap:10px;
+    background:var(--ctrl-bg);border:1px solid var(--border);border-radius:11px;
+    padding:10px 12px;cursor:pointer;transition:all 0.15s ease;color:var(--text);
+  }
+  .preset-card:hover{border-color:var(--accent);background:var(--accent-soft);transform:translateY(-1px)}
+  .preset-name{font-size:12.5px;font-weight:600}
+  .preset-dots{display:flex;align-items:center;gap:4px}
+  .p-dot{width:12px;height:12px;border-radius:50%;border:1px solid rgba(255,255,255,0.22)}
+
+  /* Per-desktop Multi Colors */
+  .multi-grid{display:flex;flex-direction:column;gap:8px;margin-top:12px}
+  .multi-item{
+    display:flex;justify-content:space-between;align-items:center;gap:12px;
+    padding:9px 12px;background:var(--ctrl-bg);border:1px solid var(--border);border-radius:11px;
+  }
+  .multi-ctrls{display:flex;align-items:center;gap:12px}
+  .mini-pick{display:inline-flex;align-items:center;gap:6px;font-size:11px;color:var(--muted);font-weight:600}
+
+  /* Toast */
+  .toast{
+    position:fixed;right:22px;bottom:20px;z-index:99;
+    background:var(--card);border:1px solid var(--border-strong);color:var(--text);
+    padding:8px 14px;border-radius:10px;font-size:12px;font-weight:600;
+    box-shadow:var(--shadow);display:flex;align-items:center;gap:8px;
+    opacity:0;transform:translateY(8px);pointer-events:none;transition:all 0.2s ease;
+  }
+  .toast.show{opacity:1;transform:translateY(0)}
+  .toast-dot{width:7px;height:7px;border-radius:50%;background:var(--green)}
 </style>
 </head>
 <body>
-<div class="sidebar">
+<aside class="sidebar">
   <div class="brand">
     <div class="app-icon"><span></span></div>
-    <div><h1>LEHA Vortex Suite</h1><small>v1.3.15 • by Le Ha</small></div>
+    <div class="brand-meta">
+      <h1>LEHA Vortex</h1>
+      <div class="brand-sub">
+        <span class="ver-pill">v1.3.16</span>
+        <span class="brand-author">by Le Ha</span>
+      </div>
+    </div>
   </div>
-  <div class="nav-btn active" id="nav-overview" onclick="goTab('overview',this)">Modules/Hotkeys</div>
-  <div class="nav-btn" id="nav-snap" onclick="goTab('snap',this)">FancyZones</div>
-  <div class="nav-btn" id="nav-tools" onclick="goTab('tools',this)">WindowTop/Tools</div>
-  <div class="nav-btn" id="nav-bar" onclick="goTab('bar',this)">Desktop Bar PRO</div>
-  <div class="license-box">MIT License<br>© 2026 Le Ha<br>Designed &amp; developed by Le Ha</div>
-</div>
 
-<div class="main">
-  <div class="topbar">
-    <h2 id="page-title">Modules/Hotkeys</h2>
+  <div class="nav-group-lbl" data-i18n="nav_group">Workspace</div>
+
+  <div class="nav-btn active" id="nav-overview" onclick="goTab('overview',this)">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>
+    <span class="nav-lbl" data-i18n="nav_overview">Overview</span>
+  </div>
+
+  <div class="nav-btn" id="nav-snap" onclick="goTab('snap',this)">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="2"/><line x1="12" y1="4" x2="12" y2="20"/><line x1="12" y1="12" x2="21" y2="12"/></svg>
+    <span class="nav-lbl" data-i18n="nav_snap">FancyZones</span>
+  </div>
+
+  <div class="nav-btn" id="nav-tools" onclick="goTab('tools',this)">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="4" width="12" height="12" rx="2"/><path d="M8 20h10a2 2 0 0 0 2-2V8"/></svg>
+    <span class="nav-lbl" data-i18n="nav_tools">WindowTop</span>
+  </div>
+
+  <div class="nav-btn" id="nav-bar" onclick="goTab('bar',this)">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="4" width="20" height="6" rx="2"/><line x1="6" y1="7" x2="9" y2="7"/><line x1="12" y1="7" x2="18" y2="7"/><rect x="2" y="14" width="20" height="6" rx="2" opacity="0.35"/></svg>
+    <span class="nav-lbl" data-i18n="nav_bar">Desktop Bar</span>
+  </div>
+
+  <div class="sidebar-footer">
+    <div class="engine-status">
+      <span class="pulse-dot"></span>
+      <span data-i18n="engine_active">Engine Active · 120FPS</span>
+    </div>
+    <div class="license-box">Apache License 2.0<br>© 2026 Le Ha</div>
+  </div>
+</aside>
+
+<main class="main">
+  <header class="topbar">
+    <div class="topbar-left">
+      <h2 id="page-title">Overview</h2>
+      <div class="topbar-sub" id="page-sub">Manage core modules and global shortcuts</div>
+    </div>
     <div class="top-actions">
-      <button class="pill-btn" id="btn-lang" onclick="toggleLang()">Tiếng Việt/English</button>
-      <button class="pill-btn" id="btn-theme" onclick="toggleTheme()">Dark/Light</button>
+      <div class="seg" id="seg-lang">
+        <div class="seg-item" data-v="vi" onclick="setLang('vi')">VI</div>
+        <div class="seg-item" data-v="en" onclick="setLang('en')">EN</div>
+      </div>
+      <div class="seg" id="seg-theme">
+        <div class="seg-item" data-v="dark" onclick="setTheme('dark')" data-i18n="th_dark">Dark</div>
+        <div class="seg-item" data-v="light" onclick="setTheme('light')" data-i18n="th_light">Light</div>
+      </div>
     </div>
-  </div>
+  </header>
+
   <div class="scroller">
-    <div id="page-overview" class="page active">
-      <div class="card">
-        <div class="card-hdr" data-i18n="sec_mod">Modules & Integrated Hotkeys</div>
-        <div class="row"><div><div class="row-title" data-i18n="m_auto">Launch at Windows Startup</div><div class="row-desc" data-i18n="d_auto">Start background engine upon sign-in</div></div><div class="row-ctrl"><div class="ios-sw" id="sw-autostart" onclick="togOpt('autostart')"></div></div></div>
-        <div class="row"><div><div class="row-title" data-i18n="m_bar">Desktop Bar PRO</div><div class="row-desc" data-i18n="d_bar">120FPS top-docked virtual desktop switcher</div></div><div class="row-ctrl"><span class="kbd">Ctrl+Alt+H/Ctrl+Alt+V</span><div class="ios-sw" id="sw-mod-desktop_bar" onclick="togMod('desktop_bar')"></div></div></div>
-        <div class="row"><div><div class="row-title" data-i18n="m_snap">FancyZones (1 to 6 Zones)</div><div class="row-desc" data-i18n="d_snap">Use the assigned hotkey for each layout slot</div></div><div class="row-ctrl"><span class="kbd" id="slot-hotkeys-badge">Alt+1, Alt+2, Alt+3, Alt+4, Alt+5, Alt+6</span><div class="ios-sw" id="sw-mod-snap_grid" onclick="togMod('snap_grid')"></div></div></div>
-        <div class="row"><div><div class="row-title" data-i18n="m_wtop">WindowTop Pro (Pin/Opacity/Ghost)</div><div class="row-desc" data-i18n="d_wtop">Pin border, opacity wheel, click-through ghost</div></div><div class="row-ctrl"><span class="kbd">Alt+T/G/Alt+Shift+Up/Down</span><div class="ios-sw" id="sw-mod-always_on_top" onclick="togMod('always_on_top')"></div></div></div>
-        <div class="row"><div><div class="row-title" data-i18n="m_sh">Quick Shell Launcher (User/Admin)</div><div class="row-desc" data-i18n="d_sh">Open PowerShell in active/hovered Explorer path</div></div><div class="row-ctrl"><span class="kbd">F9/F10</span><div class="ios-sw" id="sw-mod-quick_shell" onclick="togMod('quick_shell')"></div></div></div>
-      </div>
-    </div>
+    <div class="content-wrap">
+      <!-- OVERVIEW PAGE -->
+      <section id="page-overview" class="page active">
+        <div class="card">
+          <div class="card-top">
+            <div>
+              <div class="card-hdr" data-i18n="sec_mod">Core Modules &amp; Hotkeys</div>
+              <div class="card-sub" data-i18n="sub_mod">Enable or disable native Win32 engines independently</div>
+            </div>
+          </div>
+          <div class="row-list">
+            <div class="row">
+              <div class="row-main">
+                <div class="row-ico blue"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2v10"/><path d="M18.4 6.6a9 9 0 1 1-12.77.04"/></svg></div>
+                <div><div class="row-title" data-i18n="m_auto">Launch at Windows Startup</div><div class="row-desc" data-i18n="d_auto">Start background engine automatically upon sign-in</div></div>
+              </div>
+              <div class="row-ctrl"><div class="ios-sw" id="sw-autostart" onclick="togOpt('autostart')"></div></div>
+            </div>
 
-    <div id="page-snap" class="page">
-      <div class="card">
-        <div class="card-hdr" data-i18n="sec_hotkeys">Layout Slot Hotkeys</div>
-        <div class="row-desc" data-i18n="d_hotkeys">Click a field and press a shortcut. Bare letters, numbers and Space are not allowed.</div>
-        <div id="slot-hotkey-rows"></div>
-        <div class="row"><button class="btn-sub" onclick="resetSlotHotkeys()" data-i18n="b_reset_keys">Reset to Alt+1-Alt+6</button></div>
-        <div class="row-desc" id="hotkey-warning" role="status"></div>
-      </div>
-      <div class="card">
-        <div class="card-hdr" data-i18n="sec_scfg">Snapping & Coupled Edge Resize</div>
-        <div class="row"><div><div class="row-title" data-i18n="l_ov">Show Zone Overlay on Window Drag</div></div><div class="ios-sw" id="sw-snap_drag_overlay" onclick="togOpt('snap_drag_overlay')"></div></div>
-        <div class="row"><div><div class="row-title" data-i18n="l_cp">Coupled Neighbor Resize (Sticky Edge)</div><div class="row-desc" data-i18n="d_cp">Dragging a window edge resizes adjacent snapped windows smoothly</div></div><div class="ios-sw" id="sw-snap_coupled_resize" onclick="togOpt('snap_coupled_resize')"></div></div>
-        <div class="row"><div><div class="row-title" data-i18n="l_sh">Require Shift Key on Drag</div></div><div class="ios-sw" id="sw-snap_require_shift" onclick="togOpt('snap_require_shift')"></div></div>
-        <div class="row"><div><div class="row-title" data-i18n="l_sp">Zone Spacing</div></div><div class="slider-box"><input type="range" id="sl-snap_zone_spacing" min="0" max="80" step="2" oninput="setSl('snap_zone_spacing',+this.value,'px')"><span class="badge-val" id="val-snap_zone_spacing"></span></div></div>
-        <div class="row"><div><div class="row-title" data-i18n="l_mg">Multi-Zone Merge Threshold (2-4 Zones)</div></div><div class="slider-box"><input type="range" id="sl-snap_span_margin" min="10" max="300" step="10" oninput="setSl('snap_span_margin',+this.value,'px')"><span class="badge-val" id="val-snap_span_margin"></span></div></div>
-        <div class="row"><div><div class="row-title" data-i18n="l_op">Overlay Opacity</div></div><div class="slider-box"><input type="range" id="sl-snap_overlay_opacity" min="0.05" max="0.95" step="0.05" oninput="setSl('snap_overlay_opacity',+this.value,'%')"><span class="badge-val" id="val-snap_overlay_opacity"></span></div></div>
-        <div class="row"><div><div class="row-title" data-i18n="l_rs">Remember Last Zone & Center Child Dialogs</div></div><div class="ios-sw" id="sw-snap_restore_last_zone" onclick="togOpt('snap_restore_last_zone')"></div></div>
-        <div class="row"><div><div class="row-title" data-i18n="l_mag">Universal Magnet Mode (No App Escapes)</div><div class="row-desc" data-i18n="d_mag">Automatically capture all apps (including Electron/Chromium/UWP) into zones and prevent them from escaping</div></div><div class="row-ctrl"><button class="btn-sub" onclick="post('/api/magnetize_all',{})" data-i18n="b_mag_now">Magnetize Now</button><div class="ios-sw" id="sw-snap_magnet_all" onclick="togOpt('snap_magnet_all')"></div></div></div>
-      </div>
-      <div class="card">
-        <div class="row">
-          <div><div class="card-hdr" data-i18n="sec_mon">Per-Desktop & Monitor Layout</div><div class="row-desc"><span data-i18n="l_act">Active</span>: <b style="color:var(--accent)" id="lbl-act-slot">Alt+3</b> &nbsp;•&nbsp; <span id="lbl-scope">Desktop 1</span></div></div>
-          <div style="display:flex;gap:8px;align-items:center">
-            <select id="sel-desktop" onchange="renderSnap();cloneAct()"></select>
-            <select id="sel-monitor" onchange="renderSnap();cloneAct()"></select>
+            <div class="row">
+              <div class="row-main">
+                <div class="row-ico blue"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="4" width="20" height="6" rx="2"/><rect x="2" y="14" width="20" height="6" rx="2" opacity="0.35"/></svg></div>
+                <div><div class="row-title" data-i18n="m_bar">Desktop Bar PRO</div><div class="row-desc" data-i18n="d_bar">120FPS top-docked virtual desktop switcher with zero-overlap guard</div></div>
+              </div>
+              <div class="row-ctrl">
+                <div class="kbd-group"><span class="kbd">Ctrl+Alt+H</span><span class="kbd">Ctrl+Alt+V</span></div>
+                <div class="ios-sw" id="sw-mod-desktop_bar" onclick="togMod('desktop_bar')"></div>
+              </div>
+            </div>
+
+            <div class="row">
+              <div class="row-main">
+                <div class="row-ico mint"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="16" rx="2"/><line x1="12" y1="4" x2="12" y2="20"/><line x1="12" y1="12" x2="21" y2="12"/></svg></div>
+                <div><div class="row-title" data-i18n="m_snap">FancyZones (6 Layout Slots)</div><div class="row-desc" data-i18n="d_snap">Magnetic per-desktop window zoning with sticky-edge resize</div></div>
+              </div>
+              <div class="row-ctrl">
+                <div class="kbd-group" id="slot-hotkeys-badge"></div>
+                <div class="ios-sw" id="sw-mod-snap_grid" onclick="togMod('snap_grid')"></div>
+              </div>
+            </div>
+
+            <div class="row">
+              <div class="row-main">
+                <div class="row-ico amber"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="4" y="4" width="12" height="12" rx="2"/><path d="M8 20h10a2 2 0 0 0 2-2V8"/></svg></div>
+                <div><div class="row-title" data-i18n="m_wtop">WindowTop Pro</div><div class="row-desc" data-i18n="d_wtop">Always-on-top pin border, live opacity, and ghost click-through</div></div>
+              </div>
+              <div class="row-ctrl">
+                <div class="kbd-group"><span class="kbd">Alt+T</span><span class="kbd">Alt+G</span><span class="kbd">Alt+Shift+↑↓</span></div>
+                <div class="ios-sw" id="sw-mod-always_on_top" onclick="togMod('always_on_top')"></div>
+              </div>
+            </div>
+
+            <div class="row">
+              <div class="row-main">
+                <div class="row-ico purple"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="4 17 10 11 4 5"/><line x1="12" y1="19" x2="20" y2="19"/></svg></div>
+                <div><div class="row-title" data-i18n="m_sh">Quick Shell Launcher</div><div class="row-desc" data-i18n="d_sh">Open Windows Terminal or PowerShell in the active or hovered Explorer folder</div></div>
+              </div>
+              <div class="row-ctrl">
+                <div class="kbd-group"><span class="kbd">F9</span><span class="kbd">F10</span></div>
+                <div class="ios-sw" id="sw-mod-quick_shell" onclick="togMod('quick_shell')"></div>
+              </div>
+            </div>
           </div>
         </div>
-        <div class="zone-grid" id="snap-list"></div>
-      </div>
-      <div class="card">
-        <div class="row">
-          <div><div class="card-hdr" data-i18n="sec_ed">Interactive Layout Editor</div><div class="row-desc" id="lbl-tool">Split Vertical</div></div>
-          <div class="seg" id="seg-tool">
-            <div class="seg-item active" data-t="vsplit" onclick="setTool('vsplit',this)" data-i18n="t_vs">Split V</div>
-            <div class="seg-item" data-t="hsplit" onclick="setTool('hsplit',this)" data-i18n="t_hs">Split H</div>
-            <div class="seg-item" data-t="draw" onclick="setTool('draw',this)" data-i18n="t_dr">Draw</div>
-            <div class="seg-item" data-t="del" onclick="setTool('del',this)" data-i18n="t_dl">Delete</div>
+      </section>
+
+      <!-- FANCYZONES PAGE -->
+      <section id="page-snap" class="page">
+        <div class="card">
+          <div class="card-top">
+            <div>
+              <div class="card-hdr" data-i18n="sec_hotkeys">Layout Slot Hotkeys</div>
+              <div class="card-sub" data-i18n="d_hotkeys">Click a slot and press a shortcut. Bare letters, digits, and Space are disabled.</div>
+            </div>
+            <button class="btn-sub" onclick="resetSlotHotkeys()" data-i18n="b_reset_keys">Reset Defaults</button>
+          </div>
+          <div class="hotkey-grid" id="slot-hotkey-rows"></div>
+          <div class="warn-line" id="hotkey-warning" role="status"></div>
+        </div>
+
+        <div class="card">
+          <div class="card-top">
+            <div>
+              <div class="card-hdr" data-i18n="sec_scfg">Snapping &amp; Magnetic Behavior</div>
+              <div class="card-sub" data-i18n="sub_scfg">Fine-tune drag overlay, coupled edge resize, and universal capture</div>
+            </div>
+          </div>
+          <div class="row-list">
+            <div class="row"><div><div class="row-title" data-i18n="l_ov">Show Zone Overlay on Window Drag</div></div><div class="ios-sw" id="sw-snap_drag_overlay" onclick="togOpt('snap_drag_overlay')"></div></div>
+            <div class="row"><div><div class="row-title" data-i18n="l_cp">Coupled Neighbor Resize (Sticky Edge)</div><div class="row-desc" data-i18n="d_cp">Dragging a window border smoothly resizes adjacent snapped windows</div></div><div class="ios-sw" id="sw-snap_coupled_resize" onclick="togOpt('snap_coupled_resize')"></div></div>
+            <div class="row"><div><div class="row-title" data-i18n="l_sh">Require Shift Key on Drag</div></div><div class="ios-sw" id="sw-snap_require_shift" onclick="togOpt('snap_require_shift')"></div></div>
+            <div class="row"><div><div class="row-title" data-i18n="l_sp">Zone Spacing</div></div><div class="slider-box"><input type="range" id="sl-snap_zone_spacing" min="0" max="80" step="2" oninput="setSl('snap_zone_spacing',+this.value,'px')"><span class="badge-val" id="val-snap_zone_spacing"></span></div></div>
+            <div class="row"><div><div class="row-title" data-i18n="l_mg">Multi-Zone Merge Threshold (2–4 Zones)</div></div><div class="slider-box"><input type="range" id="sl-snap_span_margin" min="10" max="300" step="10" oninput="setSl('snap_span_margin',+this.value,'px')"><span class="badge-val" id="val-snap_span_margin"></span></div></div>
+            <div class="row"><div><div class="row-title" data-i18n="l_op">Overlay Opacity</div></div><div class="slider-box"><input type="range" id="sl-snap_overlay_opacity" min="0.05" max="0.95" step="0.05" oninput="setSl('snap_overlay_opacity',+this.value,'%')"><span class="badge-val" id="val-snap_overlay_opacity"></span></div></div>
+            <div class="row"><div><div class="row-title" data-i18n="l_rs">Remember Last Zone &amp; Center Child Dialogs</div></div><div class="ios-sw" id="sw-snap_restore_last_zone" onclick="togOpt('snap_restore_last_zone')"></div></div>
+            <div class="row">
+              <div><div class="row-title" data-i18n="l_mag">Universal Magnet Mode</div><div class="row-desc" data-i18n="d_mag">Capture custom-titlebar apps (Electron, Chromium, UWP) on drag and launch without breaking maximized windows</div></div>
+              <div class="row-ctrl">
+                <button class="btn-sub" onclick="magnetizeNow()" data-i18n="b_mag_now">Magnetize Now</button>
+                <div class="ios-sw" id="sw-snap_magnet_all" onclick="togOpt('snap_magnet_all')"></div>
+              </div>
+            </div>
           </div>
         </div>
-        <div class="ed-canvas" id="ed-canvas"></div>
-        <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
-          <button class="btn-sub" onclick="cloneAct()" data-i18n="b_cl">Clone Active</button>
-          <button class="btn-sub" onclick="setFull()" data-i18n="b_fl">1 Full Zone</button>
-          <button class="btn-sub" onclick="clrEd()" data-i18n="b_cr">Clear</button>
-          <div style="flex:1"></div>
-          <select id="sel-slot"><option value="1">Alt+1</option><option value="2">Alt+2</option><option value="3">Alt+3</option><option value="4">Alt+4</option><option value="5">Alt+5</option><option value="6" selected>Alt+6</option></select>
-          <button class="btn-act" onclick="saveEd()" data-i18n="b_sv">Save/Apply</button>
-        </div>
-      </div>
-    </div>
 
-    <div id="page-tools" class="page">
-      <div class="card">
-        <div class="card-hdr" data-i18n="sec_wt">WindowTop Pro & Shell</div>
-        <div class="row"><div><div class="row-title" data-i18n="l_pb">Show Pin Border (Alt+T)</div><div class="row-desc" data-i18n="d_pb">Turn off to keep pinned windows on top without a border frame</div></div><div class="ios-sw" id="sw-aot_show_border" onclick="togOpt('aot_show_border')"></div></div>
-        <div class="row" id="row-aot-color"><span class="row-title" data-i18n="l_pc">Pin Border Color (Alt+T)</span><div class="color-wrap" id="cg-aot_border_color"></div></div>
-        <div class="row" id="row-aot-width"><span class="row-title" data-i18n="l_pw">Border Thickness</span><div class="slider-box"><input type="range" id="sl-aot_border_width" min="1" max="16" step="1" oninput="setSl('aot_border_width',+this.value,'px')"><span class="badge-val" id="val-aot_border_width"></span></div></div>
-        <div class="row"><div><div class="row-title" data-i18n="l_go">Ghost Click-Through Opacity (Alt+G)</div><div class="row-desc" data-i18n="d_go">Clicks pass through the translucent topmost window to apps underneath</div></div><div class="slider-box"><input type="range" id="sl-ghost_opacity" min="0.05" max="0.95" step="0.05" oninput="setSl('ghost_opacity',+this.value,'%')"><span class="badge-val" id="val-ghost_opacity"></span></div></div>
-        <div class="row"><span class="row-title" data-i18n="l_wt">Prefer Windows Terminal (wt.exe)</span><div class="ios-sw" id="sw-shell_use_wt" onclick="togOpt('shell_use_wt')"></div></div>
-      </div>
-    </div>
-
-    <div id="page-bar" class="page">
-      <div class="card">
-        <div class="card-hdr" data-i18n="sec_pr">Color Presets</div>
-        <div class="preset-grid">
-          <button class="btn-sub" onclick="applyPreset('floating_multi')">Floating Multi</button>
-          <button class="btn-sub" onclick="applyPreset('floating_dark')">Floating Minimal</button>
-          <button class="btn-sub" onclick="applyPreset('obsidian')">Obsidian Bar</button>
-          <button class="btn-sub" onclick="applyPreset('catppuccin')">Catppuccin</button>
-          <button class="btn-sub" onclick="applyPreset('emerald')">Cyber Mint</button>
-          <button class="btn-sub" onclick="applyPreset('light')">Apple Light</button>
+        <div class="card">
+          <div class="card-top">
+            <div>
+              <div class="card-hdr" data-i18n="sec_mon">Per-Desktop &amp; Monitor Layout</div>
+              <div class="card-sub"><span data-i18n="l_act">Active</span>: <b style="color:var(--accent-2)" id="lbl-act-slot">Alt+3</b> &nbsp;·&nbsp; <span id="lbl-scope">Desktop 1</span></div>
+            </div>
+            <div class="row-ctrl">
+              <select id="sel-desktop" onchange="renderSnap();cloneAct()"></select>
+              <select id="sel-monitor" onchange="renderSnap();cloneAct()"></select>
+            </div>
+          </div>
+          <div class="zone-grid" id="snap-list"></div>
         </div>
-      </div>
-      <div class="card">
-        <div class="card-hdr" data-i18n="sec_bd">Dimensions & Typography</div>
-        <div class="row"><span class="row-title" data-i18n="l_bh">Bar Height (min 18px)</span><div class="slider-box"><input type="range" id="sl-height" min="18" max="44" step="1" oninput="setSl('height',+this.value,'px')"><span class="badge-val" id="val-height"></span></div></div>
-        <div class="row"><span class="row-title" data-i18n="l_fs">Font Size</span><div class="slider-box"><input type="range" id="sl-font_size" min="9" max="20" step="1" oninput="setSl('font_size',+this.value,'px')"><span class="badge-val" id="val-font_size"></span></div></div>
-        <div class="row"><span class="row-title" data-i18n="l_fw">Font Weight/Italic</span><div style="display:flex;gap:8px;align-items:center"><div class="seg" id="seg-font_weight"><div class="seg-item" data-v="light" onclick="setOpt('font_weight','light')" data-i18n="v_light">Light</div><div class="seg-item" data-v="regular" onclick="setOpt('font_weight','regular')" data-i18n="v_regular">Regular</div><div class="seg-item" data-v="bold" onclick="setOpt('font_weight','bold')" data-i18n="v_bold">Bold</div></div><div class="ios-sw" id="sw-font_italic" onclick="togOpt('font_italic')"></div></div></div>
-        <div class="row"><span class="row-title" data-i18n="l_al">Alignment/Pill Width</span><div style="display:flex;gap:8px"><div class="seg" id="seg-layout_mode"><div class="seg-item" data-v="left" onclick="setOpt('layout_mode','left')" data-i18n="v_left">Left</div><div class="seg-item" data-v="center" onclick="setOpt('layout_mode','center')" data-i18n="v_center">Center</div><div class="seg-item" data-v="stretch" onclick="setOpt('layout_mode','stretch')" data-i18n="v_stretch">Stretch</div></div><div class="seg" id="seg-pill_size"><div class="seg-item" data-v="compact" onclick="setOpt('pill_size','compact')" data-i18n="v_compact">Compact</div><div class="seg-item" data-v="normal" onclick="setOpt('pill_size','normal')" data-i18n="v_normal">Normal</div><div class="seg-item" data-v="wide" onclick="setOpt('pill_size','wide')" data-i18n="v_wide">Wide</div></div></div></div>
-        <div class="row"><span class="row-title" data-i18n="l_pg">Pill Spacing</span><div class="slider-box"><input type="range" id="sl-pill_gap" min="2" max="60" step="2" oninput="setSl('pill_gap',+this.value,'px')"><span class="badge-val" id="val-pill_gap"></span></div></div>
-        <div class="row"><span class="row-title" data-i18n="l_pr">Corner Radius</span><div class="slider-box"><input type="range" id="sl-pill_radius" min="0" max="15" step="1" oninput="setSl('pill_radius',+this.value,'px')"><span class="badge-val" id="val-pill_radius"></span></div></div>
-        <div class="row"><span class="row-title" data-i18n="l_po">Pill Opacity</span><div class="slider-box"><input type="range" id="sl-opacity" min="0.05" max="1.0" step="0.05" oninput="setSl('opacity',+this.value,'%')"><span class="badge-val" id="val-opacity"></span></div></div>
-      </div>
-      <div class="card">
-        <div class="card-hdr" data-i18n="sec_fx">Effects & Colors</div>
-        <div class="row"><span class="row-title" data-i18n="l_tb">100% Transparent Bar</span><div class="ios-sw" id="sw-bar_transparent" onclick="togOpt('bar_transparent')"></div></div>
-        <div class="row" id="row-bg-color"><span class="row-title" data-i18n="l_bb">Bar Background</span><div class="color-wrap" id="cg-bg_color"></div></div>
-        <div class="row"><span class="row-title" data-i18n="l_ft">Dock Zoom/Border/Underline</span><div style="display:flex;gap:10px"><div class="ios-sw" id="sw-hover_zoom" onclick="togOpt('hover_zoom')"></div><div class="ios-sw" id="sw-active_border" onclick="togOpt('active_border')"></div><div class="ios-sw" id="sw-active_underline" onclick="togOpt('active_underline')"></div></div></div>
-        <div class="row"><span class="row-title" data-i18n="l_hv">Hover Fill Color</span><div class="color-wrap" id="cg-hover_bg"></div></div>
-        <div class="row"><span class="row-title" data-i18n="l_hvt">Hover Text Color</span><div class="color-wrap" id="cg-hover_text"></div></div>
-        <div class="row"><span class="row-title" data-i18n="l_pp">Active Pill Extra Padding</span><div class="slider-box"><input type="range" id="sl-active_pop_padding" min="0" max="36" step="2" oninput="setSl('active_pop_padding',+this.value,'px')"><span class="badge-val" id="val-active_pop_padding"></span></div></div>
-        <div class="row"><span class="row-title" data-i18n="l_id">Idle Pill Fill/Color/Text</span><div style="display:flex;align-items:center;gap:8px"><div class="ios-sw" id="sw-idle_has_bg" onclick="togOpt('idle_has_bg')"></div><div class="color-wrap" id="cg-mono_idle_bg"></div><div class="color-wrap" id="cg-mono_idle_text"></div></div></div>
-        <div class="row"><span class="row-title" data-i18n="l_cm">Active Color Mode</span><div class="seg" id="seg-color_mode"><div class="seg-item" data-v="multi" onclick="setOpt('color_mode','multi')" data-i18n="v_multi">Multi</div><div class="seg-item" data-v="mono" onclick="setOpt('color_mode','mono')" data-i18n="v_mono">Mono</div></div></div>
-        <div id="dyn-colors"></div>
-      </div>
+
+        <div class="card">
+          <div class="card-top">
+            <div>
+              <div class="card-hdr" data-i18n="sec_ed">Interactive Layout Editor</div>
+              <div class="card-sub" id="lbl-tool">Split Vertical</div>
+            </div>
+            <div class="seg" id="seg-tool">
+              <div class="seg-item active" data-t="vsplit" onclick="setTool('vsplit',this)" data-i18n="t_vs">Split V</div>
+              <div class="seg-item" data-t="hsplit" onclick="setTool('hsplit',this)" data-i18n="t_hs">Split H</div>
+              <div class="seg-item" data-t="draw" onclick="setTool('draw',this)" data-i18n="t_dr">Draw</div>
+              <div class="seg-item" data-t="del" onclick="setTool('del',this)" data-i18n="t_dl">Delete</div>
+            </div>
+          </div>
+          <div class="ed-canvas" id="ed-canvas"></div>
+          <div class="ed-toolbar">
+            <button class="btn-sub" onclick="cloneAct()" data-i18n="b_cl">Clone Active</button>
+            <button class="btn-sub" onclick="setFull()" data-i18n="b_fl">1 Full Zone</button>
+            <button class="btn-sub" onclick="clrEd()" data-i18n="b_cr">Clear</button>
+            <div style="flex:1"></div>
+            <select id="sel-slot"><option value="1">Alt+1</option><option value="2">Alt+2</option><option value="3">Alt+3</option><option value="4">Alt+4</option><option value="5">Alt+5</option><option value="6" selected>Alt+6</option></select>
+            <button class="btn-act" onclick="saveEd()" data-i18n="b_sv">Save &amp; Apply</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- WINDOWTOP & SHELL PAGE -->
+      <section id="page-tools" class="page">
+        <div class="card">
+          <div class="card-top">
+            <div>
+              <div class="card-hdr" data-i18n="sec_wt">WindowTop Pro</div>
+              <div class="card-sub" data-i18n="sub_wt">Pin windows on top, customize border highlight, and tune ghost transparency</div>
+            </div>
+          </div>
+          <div class="row-list">
+            <div class="row"><div><div class="row-title" data-i18n="l_pb">Show Pin Border (Alt+T)</div><div class="row-desc" data-i18n="d_pb">Disable to keep pinned windows always on top without drawing a border frame</div></div><div class="ios-sw" id="sw-aot_show_border" onclick="togOpt('aot_show_border')"></div></div>
+            <div class="row" id="row-aot-color"><span class="row-title" data-i18n="l_pc">Pin Border Color</span><div class="color-wrap" id="cg-aot_border_color"></div></div>
+            <div class="row" id="row-aot-width"><span class="row-title" data-i18n="l_pw">Pin Border Thickness</span><div class="slider-box"><input type="range" id="sl-aot_border_width" min="1" max="16" step="1" oninput="setSl('aot_border_width',+this.value,'px')"><span class="badge-val" id="val-aot_border_width"></span></div></div>
+            <div class="row"><div><div class="row-title" data-i18n="l_go">Ghost Click-Through Opacity (Alt+G)</div><div class="row-desc" data-i18n="d_go">Clicks pass through the translucent topmost window to applications underneath</div></div><div class="slider-box"><input type="range" id="sl-ghost_opacity" min="0.05" max="0.95" step="0.05" oninput="setSl('ghost_opacity',+this.value,'%')"><span class="badge-val" id="val-ghost_opacity"></span></div></div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-top">
+            <div>
+              <div class="card-hdr" data-i18n="sec_shell">Quick Shell Launcher</div>
+              <div class="card-sub" data-i18n="sub_shell">Launch terminal instantly at the active or hovered File Explorer path</div>
+            </div>
+            <div class="kbd-group"><span class="kbd accent">F9</span><span class="kbd">F10 Admin</span></div>
+          </div>
+          <div class="row-list">
+            <div class="row"><div><div class="row-title" data-i18n="l_wt">Prefer Windows Terminal (wt.exe)</div><div class="row-desc" data-i18n="d_wt">Falls back to classic PowerShell automatically if Windows Terminal is not installed</div></div><div class="ios-sw" id="sw-shell_use_wt" onclick="togOpt('shell_use_wt')"></div></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- DESKTOP BAR PAGE -->
+      <section id="page-bar" class="page">
+        <div class="card">
+          <div class="card-top">
+            <div>
+              <div class="card-hdr" data-i18n="sec_pr">Color Presets</div>
+              <div class="card-sub" data-i18n="sub_pr">One-click curated palettes for Desktop Bar PRO</div>
+            </div>
+          </div>
+          <div class="preset-grid">
+            <button class="preset-card" onclick="applyPreset('floating_multi')"><span class="preset-name">Floating Multi</span><span class="preset-dots"><span class="p-dot" style="background:#18181f"></span><span class="p-dot" style="background:#0284c7"></span><span class="p-dot" style="background:#34d399"></span></span></button>
+            <button class="preset-card" onclick="applyPreset('floating_dark')"><span class="preset-name">Floating Minimal</span><span class="preset-dots"><span class="p-dot" style="background:#18181f"></span><span class="p-dot" style="background:#27272a"></span><span class="p-dot" style="background:#38bdf8"></span></span></button>
+            <button class="preset-card" onclick="applyPreset('obsidian')"><span class="preset-name">Obsidian Bar</span><span class="preset-dots"><span class="p-dot" style="background:#0d0d10"></span><span class="p-dot" style="background:#0284c7"></span><span class="p-dot" style="background:#38bdf8"></span></span></button>
+            <button class="preset-card" onclick="applyPreset('catppuccin')"><span class="preset-name">Catppuccin</span><span class="preset-dots"><span class="p-dot" style="background:#11111b"></span><span class="p-dot" style="background:#cba6f7"></span><span class="p-dot" style="background:#f5c2e7"></span></span></button>
+            <button class="preset-card" onclick="applyPreset('emerald')"><span class="preset-name">Cyber Mint</span><span class="preset-dots"><span class="p-dot" style="background:#0f1f1b"></span><span class="p-dot" style="background:#059669"></span><span class="p-dot" style="background:#34d399"></span></span></button>
+            <button class="preset-card" onclick="applyPreset('light')"><span class="preset-name">Apple Light</span><span class="preset-dots"><span class="p-dot" style="background:#f4f4f5"></span><span class="p-dot" style="background:#0284c7"></span><span class="p-dot" style="background:#0369a1"></span></span></button>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-top">
+            <div><div class="card-hdr" data-i18n="sec_bd">Dimensions &amp; Typography</div></div>
+          </div>
+          <div class="row-list">
+            <div class="row"><span class="row-title" data-i18n="l_bh">Bar Height (min 18px)</span><div class="slider-box"><input type="range" id="sl-height" min="18" max="44" step="1" oninput="setSl('height',+this.value,'px')"><span class="badge-val" id="val-height"></span></div></div>
+            <div class="row"><span class="row-title" data-i18n="l_fs">Font Size</span><div class="slider-box"><input type="range" id="sl-font_size" min="9" max="20" step="1" oninput="setSl('font_size',+this.value,'px')"><span class="badge-val" id="val-font_size"></span></div></div>
+            <div class="row"><span class="row-title" data-i18n="l_fw">Font Weight</span><div class="seg" id="seg-font_weight"><div class="seg-item" data-v="light" onclick="setOpt('font_weight','light')" data-i18n="v_light">Light</div><div class="seg-item" data-v="regular" onclick="setOpt('font_weight','regular')" data-i18n="v_regular">Regular</div><div class="seg-item" data-v="bold" onclick="setOpt('font_weight','bold')" data-i18n="v_bold">Bold</div></div></div>
+            <div class="row"><span class="row-title" data-i18n="l_fi">Italic Style</span><div class="ios-sw" id="sw-font_italic" onclick="togOpt('font_italic')"></div></div>
+            <div class="row"><span class="row-title" data-i18n="l_al">Bar Alignment</span><div class="seg" id="seg-layout_mode"><div class="seg-item" data-v="left" onclick="setOpt('layout_mode','left')" data-i18n="v_left">Left</div><div class="seg-item" data-v="center" onclick="setOpt('layout_mode','center')" data-i18n="v_center">Center</div><div class="seg-item" data-v="stretch" onclick="setOpt('layout_mode','stretch')" data-i18n="v_stretch">Stretch</div></div></div>
+            <div class="row"><span class="row-title" data-i18n="l_ps">Pill Width</span><div class="seg" id="seg-pill_size"><div class="seg-item" data-v="compact" onclick="setOpt('pill_size','compact')" data-i18n="v_compact">Compact</div><div class="seg-item" data-v="normal" onclick="setOpt('pill_size','normal')" data-i18n="v_normal">Normal</div><div class="seg-item" data-v="wide" onclick="setOpt('pill_size','wide')" data-i18n="v_wide">Wide</div></div></div>
+            <div class="row"><span class="row-title" data-i18n="l_pg">Pill Spacing</span><div class="slider-box"><input type="range" id="sl-pill_gap" min="2" max="60" step="2" oninput="setSl('pill_gap',+this.value,'px')"><span class="badge-val" id="val-pill_gap"></span></div></div>
+            <div class="row"><span class="row-title" data-i18n="l_pr">Corner Radius</span><div class="slider-box"><input type="range" id="sl-pill_radius" min="0" max="15" step="1" oninput="setSl('pill_radius',+this.value,'px')"><span class="badge-val" id="val-pill_radius"></span></div></div>
+            <div class="row"><span class="row-title" data-i18n="l_po">Pill Opacity</span><div class="slider-box"><input type="range" id="sl-opacity" min="0.05" max="1.0" step="0.05" oninput="setSl('opacity',+this.value,'%')"><span class="badge-val" id="val-opacity"></span></div></div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-top">
+            <div><div class="card-hdr" data-i18n="sec_fx">Visual Effects &amp; Colors</div></div>
+          </div>
+          <div class="row-list">
+            <div class="row"><span class="row-title" data-i18n="l_tb">100% Transparent Bar</span><div class="ios-sw" id="sw-bar_transparent" onclick="togOpt('bar_transparent')"></div></div>
+            <div class="row" id="row-bg-color"><span class="row-title" data-i18n="l_bb">Bar Background Color</span><div class="color-wrap" id="cg-bg_color"></div></div>
+            <div class="row"><span class="row-title" data-i18n="l_hz">Dock Hover Zoom</span><div class="ios-sw" id="sw-hover_zoom" onclick="togOpt('hover_zoom')"></div></div>
+            <div class="row"><span class="row-title" data-i18n="l_ab">Active Pill Border Glow</span><div class="ios-sw" id="sw-active_border" onclick="togOpt('active_border')"></div></div>
+            <div class="row"><span class="row-title" data-i18n="l_au">Active Pill Underline</span><div class="ios-sw" id="sw-active_underline" onclick="togOpt('active_underline')"></div></div>
+            <div class="row"><span class="row-title" data-i18n="l_hv">Hover Fill Color</span><div class="color-wrap" id="cg-hover_bg"></div></div>
+            <div class="row"><span class="row-title" data-i18n="l_hvt">Hover Text Color</span><div class="color-wrap" id="cg-hover_text"></div></div>
+            <div class="row"><span class="row-title" data-i18n="l_pp">Active Pill Extra Padding</span><div class="slider-box"><input type="range" id="sl-active_pop_padding" min="0" max="36" step="2" oninput="setSl('active_pop_padding',+this.value,'px')"><span class="badge-val" id="val-active_pop_padding"></span></div></div>
+            <div class="row"><span class="row-title" data-i18n="l_id_bg">Idle Pill Background</span><div class="ios-sw" id="sw-idle_has_bg" onclick="togOpt('idle_has_bg')"></div></div>
+            <div class="row" id="row-idle-colors">
+              <span class="row-title" data-i18n="l_id_col">Idle Pill Colors</span>
+              <div class="row-ctrl">
+                <span class="mini-pick"><span data-i18n="c_fill">Fill</span><span class="color-wrap" id="cg-mono_idle_bg"></span></span>
+                <span class="mini-pick"><span data-i18n="c_text">Text</span><span class="color-wrap" id="cg-mono_idle_text"></span></span>
+              </div>
+            </div>
+            <div class="row"><span class="row-title" data-i18n="l_cm">Active Pill Color Mode</span><div class="seg" id="seg-color_mode"><div class="seg-item" data-v="multi" onclick="setOpt('color_mode','multi')" data-i18n="v_multi">Per Desktop</div><div class="seg-item" data-v="mono" onclick="setOpt('color_mode','mono')" data-i18n="v_mono">Unified</div></div></div>
+          </div>
+          <div id="dyn-colors"></div>
+        </div>
+      </section>
     </div>
   </div>
-</div>
+</main>
+
+<div class="toast" id="toast"><span class="toast-dot"></span><span id="toast-txt">Saved</span></div>
 
 <script>
   const L={
-    en:{nav_overview:"Modules/Hotkeys",nav_snap:"FancyZones",nav_tools:"WindowTop/Tools",nav_bar:"Desktop Bar PRO",
-      sec_mod:"Modules & Integrated Hotkeys",sec_hotkeys:"Layout Slot Hotkeys",d_hotkeys:"Click a field and press a shortcut. Bare letters, numbers and Space are not allowed.",b_reset_keys:"Reset to Alt+1-Alt+6",m_auto:"Launch at Windows Startup",d_auto:"Start background engine upon sign-in",
-      m_bar:"Desktop Bar PRO",d_bar:"120FPS top-docked virtual desktop switcher",m_snap:"FancyZones (1 to 6 Zones)",d_snap:"Use the assigned hotkey for each layout slot",
-      m_wtop:"WindowTop Pro (Pin/Opacity/Ghost)",d_wtop:"Pin border, opacity wheel, click-through ghost",m_sh:"Quick Shell Launcher (User/Admin)",d_sh:"Open PowerShell in active/hovered Explorer path",
-      sec_scfg:"Snapping & Coupled Edge Resize",l_ov:"Show Zone Overlay on Window Drag",l_cp:"Coupled Neighbor Resize (Sticky Edge)",d_cp:"Dragging a window edge resizes adjacent snapped windows smoothly",
-      l_sh:"Require Shift Key on Drag",l_sp:"Zone Spacing",l_mg:"Multi-Zone Merge Threshold (2-4 Zones)",l_op:"Overlay Opacity",l_rs:"Remember Last Zone & Center Child Dialogs",l_mag:"Universal Magnet Mode (No App Escapes)",d_mag:"Automatically capture all apps (including Electron/Chromium/UWP) into zones and prevent them from escaping",b_mag_now:"Magnetize Now",
-      sec_mon:"Per-Desktop & Monitor Layout",l_act:"Active",sec_ed:"Interactive Layout Editor",t_vs:"Split V",t_hs:"Split H",t_dr:"Draw",t_dl:"Delete",b_cl:"Clone Active",b_fl:"1 Full Zone",b_cr:"Clear",b_sv:"Save/Apply",
-      sec_wt:"WindowTop Pro & Shell",l_pb:"Show Pin Border (Alt+T)",d_pb:"Turn off to keep pinned windows on top without a border frame",l_pc:"Pin Border Color (Alt+T)",l_pw:"Border Thickness",l_go:"Ghost Click-Through Opacity (Alt+G)",d_go:"Clicks pass through the translucent topmost window to apps underneath",
-      l_wt:"Prefer Windows Terminal (wt.exe)",
-      sec_pr:"Color Presets",sec_bd:"Dimensions & Typography",l_bh:"Bar Height (min 18px)",l_fs:"Font Size",l_fw:"Font Weight/Italic",l_al:"Alignment/Pill Width",l_pg:"Pill Spacing",l_pr:"Corner Radius",l_po:"Pill Opacity",
-      sec_fx:"Effects & Colors",l_tb:"100% Transparent Bar",l_bb:"Bar Background",l_ft:"Dock Zoom/Border/Underline",l_hv:"Hover Fill Color",l_hvt:"Hover Text Color",l_pp:"Active Pill Extra Padding",l_id:"Idle Pill Fill/Color/Text",l_cm:"Active Color Mode",
-      v_light:"Light",v_regular:"Regular",v_bold:"Bold",v_left:"Left",v_center:"Center",v_stretch:"Stretch",v_compact:"Compact",v_normal:"Normal",v_wide:"Wide",v_multi:"Multi",v_mono:"Mono",
-      l_ac:"Active Fill/Text/Accent",c_fill:"Fill",c_text:"Text",c_glow:"Glow",h_vsplit:"Split Vertical",h_hsplit:"Split Horizontal",h_draw:"Draw Box",h_del:"Delete Zone",
-      th_dark:"Dark/Light",th_light:"Light/Dark",a_zone:"Create at least 1 zone.",
-      },
-    vi:{sec_hotkeys:"Phím tắt cho 6 ô bố cục",d_hotkeys:"Bấm vào ô phím rồi nhấn tổ hợp. Không nhận chữ cái, số hoặc Space bấm trần.",b_reset_keys:"Đặt lại Alt+1-Alt+6",nav_overview:"Tính năng/Phím tắt",nav_snap:"Chia vùng",nav_tools:"WindowTop/Tiện ích",nav_bar:"Desktop Bar PRO",
-      sec_mod:"Quản lý Tính năng & Phím tắt Tích hợp",m_auto:"Khởi động cùng Windows",d_auto:"Tự động chạy ngầm khi đăng nhập máy tính",
-      m_bar:"Desktop Bar PRO",d_bar:"Thanh điều hướng Virtual Desktop 120fps cố định cạnh trên",m_snap:"Chia vùng màn hình (1 đến 6 ô)",d_snap:"Dùng phím đã gán cho từng ô bố cục",
-      m_wtop:"WindowTop Pro (Ghim/Mờ/Xuyên chuột)",d_wtop:"Viền ghim DWM, chỉnh độ mờ, xuyên chuột ghost",m_sh:"Quick Shell (Thường/Admin)",d_sh:"Mở PowerShell tại đúng thư mục đang mở/trỏ chuột",
-      sec_scfg:"Cấu hình Bắt dính & Co giãn Đồng bộ",l_ov:"Hiện lưới vùng khi kéo cửa sổ",l_cp:"Co giãn đồng bộ cửa sổ kề bên (Sticky Edge)",d_cp:"Kéo mép 1 cửa sổ sẽ tự đẩy/kéo các cửa sổ dính liền bên cạnh",
-      l_sh:"Yêu cầu giữ phím Shift khi kéo",l_sp:"Khoảng cách giữa các vùng",l_mg:"Ngưỡng gộp vùng lân cận (2-4 ô)",l_op:"Độ mờ lớp phủ lưới",l_rs:"Nhớ vị trí vùng cũ & Căn giữa hộp thoại con",l_mag:"Chế độ hút toàn bộ (Không app nào thoát được)",d_mag:"Tự động hút mọi cửa sổ ứng dụng (kể cả Electron/Chromium/UWP) vào đúng vùng chia và không cho trượt ra ngoài",b_mag_now:"Hút tất cả ngay",
-      sec_mon:"Bố cục theo Desktop và màn hình",l_act:"Đang áp dụng",sec_ed:"Trình thiết kế bố cục",t_vs:"Cắt dọc",t_hs:"Cắt ngang",t_dr:"Vẽ ô",t_dl:"Xóa ô",b_cl:"Chép bố cục",b_fl:"1 Ô Toàn màn",b_cr:"Xóa trắng",b_sv:"Lưu/Áp dụng",
-      sec_wt:"Cấu hình WindowTop Pro & Shell",l_pb:"Hiển thị viền khi ghim (Alt+T)",d_pb:"Tắt để ghim cửa sổ luôn nổi mà không hiện khung viền",l_pc:"Màu viền ghim (Alt+T)",l_pw:"Độ dày viền",l_go:"Độ mờ xuyên chuột (Alt+G)",d_go:"Làm mờ cửa sổ nổi và cho phép bấm chuột xuyên qua xuống ứng dụng bên dưới",
-      l_wt:"Ưu tiên Windows Terminal (wt.exe)",
-      sec_pr:"Mẫu phối màu nhanh",sec_bd:"Kích thước & Chữ",l_bh:"Chiều cao bar (tối thiểu 18px)",l_fs:"Kích thước chữ",l_fw:"Độ đậm/Nghiêng chữ",l_al:"Căn lề/Độ rộng viên",l_pg:"Khoảng cách viên",l_pr:"Bo tròn góc",l_po:"Độ đậm viên",
-      sec_fx:"Hiệu ứng & Màu sắc",l_tb:"Nền thanh bar trong suốt 100%",l_bb:"Màu nền bar",l_ft:"Phóng to/Viền sáng/Gạch chân",l_hv:"Màu lia chuột",l_hvt:"Màu chữ lia chuột",l_pp:"Nở rộng viên đang chọn",l_id:"Nền/Màu/Chữ màn chưa chọn",l_cm:"Chế độ màu Active",
-      v_light:"Mảnh",v_regular:"Thường",v_bold:"Đậm",v_left:"Trái",v_center:"Giữa",v_stretch:"Giãn đều",v_compact:"Gọn",v_normal:"Vừa",v_wide:"Rộng",v_multi:"Nhiều màu",v_mono:"Một màu",
-      l_ac:"Nền/Chữ/Nhấn của viên đang chọn",c_fill:"Nền",c_text:"Chữ",c_glow:"Viền sáng",h_vsplit:"Cắt dọc ô",h_hsplit:"Cắt ngang ô",h_draw:"Vẽ ô mới",h_del:"Xóa ô đã bấm",
-      th_dark:"Tối/Sáng",th_light:"Sáng/Tối",a_zone:"Cần ít nhất 1 ô.",
-      }
+    en:{
+      nav_group:"Workspace",nav_overview:"Overview",nav_snap:"FancyZones",nav_tools:"WindowTop",nav_bar:"Desktop Bar",
+      sub_overview:"Manage core workspace modules and global shortcuts",
+      sub_snap:"Configure 6 layout slots, magnetic snapping, and per-desktop zones",
+      sub_tools:"Control Always-On-Top pin borders, ghost transparency, and Quick Shell",
+      sub_bar:"Customize Desktop Bar PRO appearance, spacing, and color themes",
+      engine_active:"Engine Active · 120FPS",
+      sec_mod:"Core Modules & Hotkeys",sub_mod:"Enable or disable native Win32 engines independently",
+      m_auto:"Launch at Windows Startup",d_auto:"Start background engine automatically upon sign-in",
+      m_bar:"Desktop Bar PRO",d_bar:"120FPS top-docked virtual desktop switcher with zero-overlap guard",
+      m_snap:"FancyZones (6 Layout Slots)",d_snap:"Magnetic per-desktop window zoning with sticky-edge resize",
+      m_wtop:"WindowTop Pro",d_wtop:"Always-on-top pin border, live opacity, and ghost click-through",
+      m_sh:"Quick Shell Launcher",d_sh:"Open Windows Terminal or PowerShell in the active or hovered Explorer folder",
+      sec_hotkeys:"Layout Slot Hotkeys",d_hotkeys:"Click a slot and press a shortcut. Bare letters, digits, and Space are disabled.",b_reset_keys:"Reset Defaults",slot_lbl:"Slot",
+      sec_scfg:"Snapping & Magnetic Behavior",sub_scfg:"Fine-tune drag overlay, coupled edge resize, and universal capture",
+      l_ov:"Show Zone Overlay on Window Drag",l_cp:"Coupled Neighbor Resize (Sticky Edge)",d_cp:"Dragging a window border smoothly resizes adjacent snapped windows",
+      l_sh:"Require Shift Key on Drag",l_sp:"Zone Spacing",l_mg:"Multi-Zone Merge Threshold (2–4 Zones)",l_op:"Overlay Opacity",
+      l_rs:"Remember Last Zone & Center Child Dialogs",
+      l_mag:"Universal Magnet Mode",d_mag:"Capture custom-titlebar apps (Electron, Chromium, UWP) on drag and launch without breaking maximized windows",b_mag_now:"Magnetize Now",
+      sec_mon:"Per-Desktop & Monitor Layout",l_act:"Active",sec_ed:"Interactive Layout Editor",t_vs:"Split V",t_hs:"Split H",t_dr:"Draw",t_dl:"Delete",b_cl:"Clone Active",b_fl:"1 Full Zone",b_cr:"Clear",b_sv:"Save & Apply",
+      sec_wt:"WindowTop Pro",sub_wt:"Pin windows on top, customize border highlight, and tune ghost transparency",
+      l_pb:"Show Pin Border (Alt+T)",d_pb:"Disable to keep pinned windows always on top without drawing a border frame",
+      l_pc:"Pin Border Color",l_pw:"Pin Border Thickness",l_go:"Ghost Click-Through Opacity (Alt+G)",d_go:"Clicks pass through the translucent topmost window to applications underneath",
+      sec_shell:"Quick Shell Launcher",sub_shell:"Launch terminal instantly at the active or hovered File Explorer path",
+      l_wt:"Prefer Windows Terminal (wt.exe)",d_wt:"Falls back to classic PowerShell automatically if Windows Terminal is not installed",
+      sec_pr:"Color Presets",sub_pr:"One-click curated palettes for Desktop Bar PRO",
+      sec_bd:"Dimensions & Typography",l_bh:"Bar Height (min 18px)",l_fs:"Font Size",l_fw:"Font Weight",l_fi:"Italic Style",
+      l_al:"Bar Alignment",l_ps:"Pill Width",l_pg:"Pill Spacing",l_pr:"Corner Radius",l_po:"Pill Opacity",
+      sec_fx:"Visual Effects & Colors",l_tb:"100% Transparent Bar",l_bb:"Bar Background Color",
+      l_hz:"Dock Hover Zoom",l_ab:"Active Pill Border Glow",l_au:"Active Pill Underline",
+      l_hv:"Hover Fill Color",l_hvt:"Hover Text Color",l_pp:"Active Pill Extra Padding",
+      l_id_bg:"Idle Pill Background",l_id_col:"Idle Pill Colors",l_cm:"Active Pill Color Mode",
+      v_light:"Light",v_regular:"Regular",v_bold:"Bold",v_left:"Left",v_center:"Center",v_stretch:"Stretch",
+      v_compact:"Compact",v_normal:"Normal",v_wide:"Wide",v_multi:"Per Desktop",v_mono:"Unified",
+      l_ac:"Active Pill Colors",c_fill:"Fill",c_text:"Text",c_glow:"Glow",
+      h_vsplit:"Click inside a zone to split vertically",h_hsplit:"Click inside a zone to split horizontally",h_draw:"Drag anywhere on the canvas to draw a zone",h_del:"Click any zone to remove it",
+      th_dark:"Dark",th_light:"Light",a_zone:"Create at least 1 zone.",toast_saved:"Settings saved",toast_mag:"Magnetized open windows"
+    },
+    vi:{
+      nav_group:"Không gian làm việc",nav_overview:"Tổng quan",nav_snap:"Chia vùng",nav_tools:"WindowTop",nav_bar:"Thanh Desktop",
+      sub_overview:"Quản lý các mô-đun cốt lõi và phím tắt toàn hệ thống",
+      sub_snap:"Thiết lập 6 bố cục chia vùng, bắt dính từ tính và bố cục theo từng Desktop",
+      sub_tools:"Tùy chỉnh viền ghim cửa sổ, độ mờ xuyên chuột và mở Terminal nhanh",
+      sub_bar:"Tùy biến giao diện, kích thước và bảng màu cho Desktop Bar PRO",
+      engine_active:"Đang hoạt động · 120FPS",
+      sec_mod:"Mô-đun cốt lõi & Phím tắt",sub_mod:"Bật hoặc tắt độc lập từng động cơ Win32",
+      m_auto:"Khởi động cùng Windows",d_auto:"Tự động chạy ngầm ngay khi đăng nhập máy tính",
+      m_bar:"Desktop Bar PRO",d_bar:"Thanh điều hướng Virtual Desktop 120FPS cố định cạnh trên, chống đè cửa sổ",
+      m_snap:"Chia vùng màn hình (6 ô bố cục)",d_snap:"Bắt dính cửa sổ theo từng Desktop kèm co giãn đồng bộ cạnh kề",
+      m_wtop:"WindowTop Pro",d_wtop:"Ghim luôn nổi trên cùng, chỉnh độ mờ trực tiếp và xuyên chuột ghost",
+      m_sh:"Quick Shell Launcher",d_sh:"Mở Windows Terminal hoặc PowerShell tại đúng thư mục Explorer đang mở",
+      sec_hotkeys:"Phím tắt cho 6 ô bố cục",d_hotkeys:"Bấm vào một ô rồi nhấn tổ hợp phím. Không nhận chữ cái, số hoặc Space bấm trần.",b_reset_keys:"Đặt lại mặc định",slot_lbl:"Ô bố cục",
+      sec_scfg:"Bắt dính & Co giãn đồng bộ",sub_scfg:"Tinh chỉnh lưới vùng khi kéo, co giãn cạnh kề và chế độ hút ứng dụng",
+      l_ov:"Hiện lưới vùng khi kéo cửa sổ",l_cp:"Co giãn đồng bộ cửa sổ kề bên (Sticky Edge)",d_cp:"Kéo mép một cửa sổ sẽ tự đẩy và kéo các cửa sổ dính liền bên cạnh",
+      l_sh:"Yêu cầu giữ phím Shift khi kéo",l_sp:"Khoảng cách giữa các vùng",l_mg:"Ngưỡng gộp vùng lân cận (2–4 ô)",l_op:"Độ mờ lớp phủ lưới",
+      l_rs:"Nhớ vị trí vùng cũ & Căn giữa hộp thoại con",
+      l_mag:"Chế độ hút ứng dụng toàn diện",d_mag:"Bắt dính cả app tiêu đề tùy biến (Electron, Chromium, UWP) khi kéo và mở mới, giữ nguyên cửa sổ đang phóng to",b_mag_now:"Hút tất cả ngay",
+      sec_mon:"Bố cục theo Desktop & Màn hình",l_act:"Đang áp dụng",sec_ed:"Trình thiết kế bố cục",t_vs:"Cắt dọc",t_hs:"Cắt ngang",t_dr:"Vẽ ô",t_dl:"Xóa ô",b_cl:"Chép bố cục",b_fl:"1 Ô toàn màn",b_cr:"Xóa trắng",b_sv:"Lưu và áp dụng",
+      sec_wt:"WindowTop Pro",sub_wt:"Ghim cửa sổ luôn nổi, tùy biến khung viền và chế độ xuyên chuột",
+      l_pb:"Hiển thị viền khi ghim (Alt+T)",d_pb:"Tắt để ghim cửa sổ luôn nổi trên cùng mà không hiện khung viền",
+      l_pc:"Màu viền ghim",l_pw:"Độ dày viền ghim",l_go:"Độ mờ xuyên chuột (Alt+G)",d_go:"Làm mờ cửa sổ nổi và cho phép bấm chuột xuyên xuống ứng dụng bên dưới",
+      sec_shell:"Quick Shell Launcher",sub_shell:"Mở Terminal ngay tại thư mục File Explorer đang chọn hoặc trỏ chuột",
+      l_wt:"Ưu tiên Windows Terminal (wt.exe)",d_wt:"Tự chuyển sang PowerShell truyền thống nếu máy chưa cài Windows Terminal",
+      sec_pr:"Mẫu phối màu nhanh",sub_pr:"Áp dụng nhanh các bảng màu thiết kế sẵn cho Desktop Bar PRO",
+      sec_bd:"Kích thước & Kiểu chữ",l_bh:"Chiều cao thanh bar (tối thiểu 18px)",l_fs:"Kích thước chữ",l_fw:"Độ đậm chữ",l_fi:"Chữ in nghiêng",
+      l_al:"Căn lề thanh bar",l_ps:"Độ rộng viên",l_pg:"Khoảng cách viên",l_pr:"Bo tròn góc",l_po:"Độ đậm viên",
+      sec_fx:"Hiệu ứng & Màu sắc",l_tb:"Nền thanh bar trong suốt 100%",l_bb:"Màu nền thanh bar",
+      l_hz:"Phóng to khi lia chuột",l_ab:"Viền sáng viên đang chọn",l_au:"Gạch chân viên đang chọn",
+      l_hv:"Màu nền khi lia chuột",l_hvt:"Màu chữ khi lia chuột",l_pp:"Nở rộng viên đang chọn",
+      l_id_bg:"Hiện nền viên chưa chọn",l_id_col:"Màu viên chưa chọn",l_cm:"Chế độ màu viên đang chọn",
+      v_light:"Mảnh",v_regular:"Thường",v_bold:"Đậm",v_left:"Trái",v_center:"Giữa",v_stretch:"Giãn đều",
+      v_compact:"Gọn",v_normal:"Vừa",v_wide:"Rộng",v_multi:"Theo từng Desktop",v_mono:"Đồng nhất",
+      l_ac:"Màu viên đang chọn",c_fill:"Nền",c_text:"Chữ",c_glow:"Viền sáng",
+      h_vsplit:"Bấm vào trong một ô để cắt dọc",h_hsplit:"Bấm vào trong một ô để cắt ngang",h_draw:"Kéo chuột trên khung để vẽ ô mới",h_del:"Bấm vào ô bất kỳ để xóa",
+      th_dark:"Tối",th_light:"Sáng",a_zone:"Cần ít nhất 1 ô.",toast_saved:"Đã lưu thiết lập",toast_mag:"Đã hút các cửa sổ vào vùng"
+    }
   };
   let cfg={},desktops=[],monitors=[],zones=[],tool='vsplit',curTab='overview';
-  // Slots chosen here since the last save. The rest of the map belongs to the running app (slot hotkeys).
-  let dirtySlots={},stopCapture=null;
+  let dirtySlots={},stopCapture=null,toastTimer=null;
   const tr=k=>L[cfg.studio_lang==='vi'?'vi':'en'][k];
-  async function post(u,d){
+
+  function showToast(msg){
+    const t=document.getElementById('toast'),txt=document.getElementById('toast-txt');
+    if(!t||!txt)return;
+    txt.textContent=msg;t.classList.add('show');
+    if(toastTimer)clearTimeout(toastTimer);
+    toastTimer=setTimeout(()=>t.classList.remove('show'),1400);
+  }
+
+  async function post(u,d,silent){
     if(u==='/api/save_config'){d={...d,snap_monitor_active_slots:dirtySlots};dirtySlots={}}
-    await fetch(u,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(d)})
+    await fetch(u,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(d)});
+    if(u==='/api/save_config'&&!silent)showToast(tr('toast_saved'));
   }
+
+  async function magnetizeNow(){
+    await post('/api/magnetize_all',{},true);
+    showToast(tr('toast_mag'));
+  }
+
   function goTab(id,el){
-    curTab=id;document.querySelectorAll('.nav-btn').forEach(b=>b.classList.remove('active'));
+    curTab=id;
+    document.querySelectorAll('.nav-btn').forEach(b=>b.classList.remove('active'));
     document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));
-    el.classList.add('active');document.getElementById('page-'+id).classList.add('active');applyLang();
+    el.classList.add('active');document.getElementById('page-'+id).classList.add('active');
+    applyLang();
   }
-  function toggleLang(){cfg.studio_lang=(cfg.studio_lang==='vi')?'en':'vi';sync();post('/api/save_config',cfg)}
-  function applyLang(){
-    const isVi=(cfg.studio_lang==='vi');
-    const d=L[isVi?'vi':'en'];
-    document.getElementById('btn-lang').textContent=isVi?'Tiếng Việt/English':'English/Tiếng Việt';
-    ['overview','snap','tools','bar'].forEach(k=>document.getElementById('nav-'+k).textContent=d['nav_'+k]);
-    document.getElementById('page-title').textContent=d['nav_'+curTab];
-    document.querySelectorAll('[data-i18n]').forEach(e=>{const k=e.getAttribute('data-i18n');if(d[k])e.textContent=d[k]});
-    document.getElementById('lbl-tool').textContent=d['h_'+tool];
-    document.querySelectorAll('#sel-monitor option').forEach((o,i)=>o.textContent=monitorLabel(monitors[i].label));
-  }
-  // Monitor and default layout names arrive in English; only their display is translated.
-  const LAYOUT_VI={'1 Fullscreen Zone':'1 Ô toàn màn','2 Columns (50/50)':'2 Cột (50/50)','3 Columns (33/33/33)':'3 Cột (33/33/33)','4 Quadrant Grid (2x2)':'Lưới 4 ô (2x2)','5 Focus Grid (Main+4)':'Lưới tập trung (Chính+4)','6 Matrix Grid (3x2)':'Lưới 6 ô (3x2)'};
-  function layoutName(n){return cfg.studio_lang!=='vi'?n:LAYOUT_VI[n]||n.replace(/^Custom \((\d+) Zones\)$/,'Tùy chỉnh ($1 ô)')}
-  function monitorLabel(s){return cfg.studio_lang!=='vi'?s:s.replace(/^Display /,'Màn hình ').replace('(Primary)','(Chính)').replace('(External)','(Phụ)')}
-  function toggleTheme(){cfg.studio_theme=(cfg.studio_theme==='light')?'dark':'light';applyTheme();post('/api/save_config',cfg)}
+
+  function setLang(v){if(cfg.studio_lang===v)return;cfg.studio_lang=v;sync();post('/api/save_config',cfg)}
+  function setTheme(v){if(cfg.studio_theme===v)return;cfg.studio_theme=v;applyTheme();post('/api/save_config',cfg)}
+
   function applyTheme(){
     const isL=(cfg.studio_theme==='light');
     document.body.classList.toggle('light',isL);
-    document.getElementById('btn-theme').textContent=tr(isL?'th_light':'th_dark');
+    const s=document.getElementById('seg-theme');
+    if(s)s.querySelectorAll('.seg-item').forEach(b=>b.classList.toggle('active',b.dataset.v===(isL?'light':'dark')));
   }
+
+  function applyLang(){
+    const lang=(cfg.studio_lang==='vi')?'vi':'en';
+    const d=L[lang];
+    const s=document.getElementById('seg-lang');
+    if(s)s.querySelectorAll('.seg-item').forEach(b=>b.classList.toggle('active',b.dataset.v===lang));
+    document.getElementById('page-title').textContent=d['nav_'+curTab];
+    document.getElementById('page-sub').textContent=d['sub_'+curTab];
+    document.querySelectorAll('[data-i18n]').forEach(e=>{const k=e.getAttribute('data-i18n');if(d[k])e.textContent=d[k]});
+    document.getElementById('lbl-tool').textContent=d['h_'+tool];
+    document.querySelectorAll('#sel-monitor option').forEach((o,i)=>{if(monitors[i])o.textContent=monitorLabel(monitors[i].label)});
+  }
+
+  const LAYOUT_VI={'1 Fullscreen Zone':'1 Ô toàn màn','2 Columns (50/50)':'2 Cột (50-50)','3 Columns (33/33/33)':'3 Cột (33-33-33)','4 Quadrant Grid (2x2)':'Lưới 4 ô (2x2)','5 Focus Grid (Main+4)':'Lưới tập trung (Chính+4)','6 Matrix Grid (3x2)':'Lưới 6 ô (3x2)'};
+  function layoutName(n){return cfg.studio_lang!=='vi'?n:LAYOUT_VI[n]||n.replace(/^Custom \((\d+) Zones\)$/,'Tùy chỉnh ($1 ô)')}
+  function monitorLabel(s){return cfg.studio_lang!=='vi'?s:s.replace(/^Display /,'Màn hình ').replace('(Primary)','(Chính)').replace('(External)','(Phụ)')}
+
   function picker(id,hex,cb){
     const el=document.getElementById(id);if(!el)return;
     el.innerHTML=`<span class="hex-lbl">${hex.toUpperCase()}</span><div class="swatch" style="background:${hex}"><input type="color" value="${hex}"></div>`;
     const i=el.querySelector('input'),s=el.querySelector('.swatch'),t=el.querySelector('.hex-lbl');
     i.addEventListener('input',e=>{s.style.background=e.target.value;t.textContent=e.target.value.toUpperCase();cb(e.target.value)});
   }
+
+  function paintRange(el){
+    if(!el)return;
+    const min=parseFloat(el.min)||0,max=parseFloat(el.max)||100,val=parseFloat(el.value)||0;
+    const pct=Math.max(0,Math.min(100,((val-min)/(max-min))*100));
+    el.style.background=`linear-gradient(90deg,var(--accent) ${pct}%,rgba(130,140,165,0.28) ${pct}%)`;
+  }
+
   function sync(){
     applyTheme();applyLang();
     Object.keys(cfg.modules||{}).forEach(k=>{const e=document.getElementById('sw-mod-'+k);if(e)e.classList.toggle('on',!!cfg.modules[k])});
     ['color_mode','font_weight','layout_mode','pill_size'].forEach(k=>{const s=document.getElementById('seg-'+k);if(s)s.querySelectorAll('.seg-item').forEach(b=>b.classList.toggle('active',String(b.dataset.v)===String(cfg[k])))});
     ['bar_transparent','idle_has_bg','active_underline','active_border','hover_zoom','font_italic','autostart','shell_use_wt','snap_drag_overlay','snap_coupled_resize','snap_require_shift','snap_restore_last_zone','snap_magnet_all','aot_show_border'].forEach(k=>{const e=document.getElementById('sw-'+k);if(e)e.classList.toggle('on',!!cfg[k])});
-    document.getElementById('row-bg-color').style.opacity=cfg.bar_transparent?'0.4':'1';const aotBorderOn=cfg.aot_show_border!==false;['row-aot-color','row-aot-width'].forEach(id=>{const el=document.getElementById(id);if(el)el.style.opacity=aotBorderOn?'1':'0.4'});
+    document.getElementById('row-bg-color').style.opacity=cfg.bar_transparent?'0.4':'1';
+    const aotBorderOn=cfg.aot_show_border!==false;
+    ['row-aot-color','row-aot-width'].forEach(id=>{const el=document.getElementById(id);if(el)el.style.opacity=aotBorderOn?'1':'0.4'});
     [['font_size',13,'px'],['snap_zone_spacing',8,'px'],['snap_overlay_opacity',0.38,'%'],['snap_span_margin',95,'px'],['aot_border_width',3,'px'],['ghost_opacity',0.45,'%'],['active_pop_padding',2,'px'],['pill_gap',22,'px'],['pill_radius',9,'px'],['height',28,'px'],['opacity',0.94,'%']].forEach(([k,df,u])=>{
       const v=cfg[k]??df,el=document.getElementById('sl-'+k);
-      if(el){el.value=v;showSl(k,v,u)}
+      if(el){el.value=v;showSl(k,v,u);paintRange(el)}
     });
     picker('cg-aot_border_color',cfg.aot_border_color||'#ffffff',v=>upd({aot_border_color:v}));
-    picker('cg-bg_color',cfg.bg_color,v=>upd({bg_color:v}));
-    picker('cg-mono_idle_bg',cfg.mono_idle_bg,v=>upd({mono_idle_bg:v}));
-    picker('cg-mono_idle_text',cfg.mono_idle_text,v=>upd({mono_idle_text:v}));picker('cg-hover_bg',cfg.hover_bg||'#F59E0B',v=>upd({hover_bg:v}));picker('cg-hover_text',cfg.hover_text||'#FFFFFF',v=>upd({hover_text:v}));
+    picker('cg-bg_color',cfg.bg_color||'#0d0d10',v=>upd({bg_color:v}));
+    picker('cg-mono_idle_bg',cfg.mono_idle_bg||'#18181f',v=>upd({mono_idle_bg:v}));
+    picker('cg-mono_idle_text',cfg.mono_idle_text||'#b4b4be',v=>upd({mono_idle_text:v}));
+    picker('cg-hover_bg',cfg.hover_bg||'#F59E0B',v=>upd({hover_bg:v}));
+    picker('cg-hover_text',cfg.hover_text||'#FFFFFF',v=>upd({hover_text:v}));
     renderDynColors();renderSnap();renderHotkeys();
   }
+
   function renderDynColors(){
     const a=document.getElementById('dyn-colors');
     if(cfg.color_mode==='mono'){
-      a.innerHTML=`<div class="row"><span class="row-title">${tr('l_ac')}</span><div style="display:flex;gap:8px"><div class="color-wrap" id="cg-mono_active_bg"></div><div class="color-wrap" id="cg-mono_active_text"></div><div class="color-wrap" id="cg-mono_accent"></div></div></div>`;
-      ['mono_active_bg','mono_active_text','mono_accent'].forEach(k=>picker('cg-'+k,cfg[k],v=>upd({[k]:v})));
+      a.innerHTML=`<div class="row" style="margin-top:4px"><span class="row-title">${tr('l_ac')}</span><div class="row-ctrl"><span class="mini-pick"><span>${tr('c_fill')}</span><span class="color-wrap" id="cg-mono_active_bg"></span></span><span class="mini-pick"><span>${tr('c_text')}</span><span class="color-wrap" id="cg-mono_active_text"></span></span><span class="mini-pick"><span>${tr('c_glow')}</span><span class="color-wrap" id="cg-mono_accent"></span></span></div></div>`;
+      ['mono_active_bg','mono_active_text','mono_accent'].forEach(k=>picker('cg-'+k,cfg[k]||'#0284c7',v=>upd({[k]:v})));
     }else{
-      a.innerHTML='<div style="display:flex;flex-direction:column;gap:8px">'+desktops.map(d=>{
-        const k=String(d.num),p=cfg.multi_pills[k]||{bg:'#0284c7',fg:'#ffffff',accent:'#38bdf8'};
-        return `<div class="multi-item"><span style="font-size:13px;font-weight:600">${d.name}</span><div style="display:flex;align-items:center;gap:8px"><span style="font-size:11px;color:var(--muted)">${tr('c_fill')}</span><div class="swatch" style="background:${p.bg}"><input type="color" value="${p.bg}" oninput="setMulti('${k}','bg',this)"></div><span style="font-size:11px;color:var(--muted)">${tr('c_text')}</span><div class="swatch" style="background:${p.fg}"><input type="color" value="${p.fg}" oninput="setMulti('${k}','fg',this)"></div><span style="font-size:11px;color:var(--muted)">${tr('c_glow')}</span><div class="swatch" style="background:${p.accent||p.fg}"><input type="color" value="${p.accent||p.fg}" oninput="setMulti('${k}','accent',this)"></div></div></div>`;
+      a.innerHTML='<div class="multi-grid">'+desktops.map(d=>{
+        const k=String(d.num),p=(cfg.multi_pills||{})[k]||{bg:'#0284c7',fg:'#ffffff',accent:'#38bdf8'};
+        return `<div class="multi-item"><span style="font-size:13px;font-weight:600">${d.name}</span><div class="multi-ctrls"><span class="mini-pick"><span>${tr('c_fill')}</span><div class="swatch" style="background:${p.bg}"><input type="color" value="${p.bg}" oninput="setMulti('${k}','bg',this)"></div></span><span class="mini-pick"><span>${tr('c_text')}</span><div class="swatch" style="background:${p.fg}"><input type="color" value="${p.fg}" oninput="setMulti('${k}','fg',this)"></div></span><span class="mini-pick"><span>${tr('c_glow')}</span><div class="swatch" style="background:${p.accent||p.fg}"><input type="color" value="${p.accent||p.fg}" oninput="setMulti('${k}','accent',this)"></div></span></div></div>`;
       }).join('')+'</div>';
     }
   }
-  function setMulti(k,p,el){el.parentElement.style.background=el.value;if(!cfg.multi_pills[k])cfg.multi_pills[k]={bg:'#0284c7',fg:'#ffffff',accent:'#38bdf8'};cfg.multi_pills[k][p]=el.value;post('/api/save_config',cfg)}
+
+  function setMulti(k,p,el){el.parentElement.style.background=el.value;if(!cfg.multi_pills)cfg.multi_pills={};if(!cfg.multi_pills[k])cfg.multi_pills[k]={bg:'#0284c7',fg:'#ffffff',accent:'#38bdf8'};cfg.multi_pills[k][p]=el.value;post('/api/save_config',cfg,true)}
   function togMod(k){cfg.modules[k]=!cfg.modules[k];sync();post('/api/save_config',cfg)}
   function setOpt(k,v){cfg[k]=v;sync();post('/api/save_config',cfg)}
   function togOpt(k){cfg[k]=!cfg[k];sync();post('/api/save_config',cfg)}
   function showSl(k,v,u){document.getElementById('val-'+k).textContent=(u==='%')?Math.round(v*100)+'%':(k==='active_pop_padding'?'+':'')+v+u}
-  function setSl(k,v,u){cfg[k]=v;showSl(k,v,u);post('/api/save_config',cfg)}
-  function upd(p){Object.assign(cfg,p);post('/api/save_config',cfg)}
+  function setSl(k,v,u){cfg[k]=v;showSl(k,v,u);paintRange(document.getElementById('sl-'+k));post('/api/save_config',cfg,true)}
+  function upd(p){Object.assign(cfg,p);post('/api/save_config',cfg,true)}
+
   function applyPreset(n){
     if(n==='floating_multi')Object.assign(cfg,{bar_transparent:true,color_mode:'multi',pill_style:'filled',idle_has_bg:true,active_underline:false,active_border:true,mono_idle_bg:'#18181f',mono_idle_text:'#b4b4be'});
     else if(n==='floating_dark')Object.assign(cfg,{bar_transparent:true,color_mode:'mono',pill_style:'filled',idle_has_bg:true,active_underline:false,active_border:true,mono_idle_bg:'#18181f',mono_idle_text:'#b4b4be',mono_active_bg:'#27272a',mono_active_text:'#ffffff',mono_accent:'#38bdf8'});
@@ -327,6 +836,7 @@
     else if(n==='light')Object.assign(cfg,{bar_transparent:false,bg_color:'#f4f4f5',border_color:'#e4e4e7',pill_style:'filled',idle_has_bg:true,mono_idle_bg:'#e4e4e7',mono_idle_text:'#52525b',mono_active_bg:'#0284c7',mono_active_text:'#ffffff',mono_accent:'#0369a1'});
     sync();post('/api/save_config',cfg);
   }
+
   function scopeKey(){
     const d=document.getElementById('sel-desktop').value||'1',m=document.getElementById('sel-monitor').value||'DISPLAY_1';
     return 'D'+d+'|'+m;
@@ -344,6 +854,7 @@
     const k=scopeKey(),m=document.getElementById('sel-monitor').value||'DISPLAY_1';
     return String(((cfg.snap_monitor_active_slots||{})[k])||((cfg.snap_monitor_active_slots||{})[m])||fallback||'3');
   }
+
   const DEFAULT_SLOT_HOTKEYS={1:'Alt+1',2:'Alt+2',3:'Alt+3',4:'Alt+4',5:'Alt+5',6:'Alt+6'};
   function slotHotkey(n){const raw=(cfg.slot_hotkeys||{})[String(n)]||DEFAULT_SLOT_HOTKEYS[String(n)],p=hotkeyParts(raw);return p&&(!p.bare||/^F(?:[1-9]|1[0-2])$/.test(p.key))?p.text:DEFAULT_SLOT_HOTKEYS[String(n)]}
   function hotkeyParts(value){
@@ -356,22 +867,27 @@
     if(bare&&!/^F(?:[1-9]|1[0-2])$/.test(key))return null;
     return {key,mods,bare,text:[mods.CTRL?'Ctrl':null,mods.ALT?'Alt':null,mods.SHIFT?'Shift':null,key==='SPACE'?'Space':key==='UP'?'Up':key==='DOWN'?'Down':key].filter(Boolean).join('+')};
   }
+
   function renderHotkeys(){
     const rows=document.getElementById('slot-hotkey-rows');if(!rows)return;
-    rows.innerHTML=Object.keys(DEFAULT_SLOT_HOTKEYS).map(n=>'<div class="row"><span class="row-title">'+n+'</span><button class="btn-sub hotkey-capture" data-slot="'+n+'">'+slotHotkey(n)+'</button></div>').join('');
-    document.getElementById('slot-hotkeys-badge').textContent=Object.keys(DEFAULT_SLOT_HOTKEYS).map(n=>slotHotkey(n)).join(', ');
+    const sLbl=tr('slot_lbl')||'Slot';
+    rows.innerHTML=Object.keys(DEFAULT_SLOT_HOTKEYS).map(n=>`<div class="hk-tile"><span class="hk-slot-lbl">${sLbl} ${n}</span><button class="hk-btn hotkey-capture" data-slot="${n}">${slotHotkey(n)}</button></div>`).join('');
+    const badge=document.getElementById('slot-hotkeys-badge');
+    if(badge)badge.innerHTML=Object.keys(DEFAULT_SLOT_HOTKEYS).map(n=>`<span class="kbd accent">${slotHotkey(n)}</span>`).join('');
     const slotSelect=document.getElementById('sel-slot');if(slotSelect)Array.from(slotSelect.options).forEach(o=>o.textContent=slotHotkey(o.value));
     document.querySelectorAll('.hotkey-capture').forEach(button=>button.onclick=()=>captureHotkey(button));
     updateHotkeyWarnings();
   }
+
   const SYSTEM_KEYS=['F9','F10','Alt+T','Alt+G','Ctrl+Alt+V','Ctrl+Alt+H','Alt+Shift+Up','Alt+Shift+Down'];
   function updateHotkeyWarnings(){
     const used={};Object.keys(DEFAULT_SLOT_HOTKEYS).forEach(n=>{const p=hotkeyParts(slotHotkey(n));if(p){const k=p.text;(used[k]||(used[k]=[])).push(n)}});
     const warning=document.getElementById('hotkey-warning');if(!warning)return;
     const messages=[];Object.keys(used).forEach(k=>{if(used[k].length>1)messages.push((cfg.studio_lang==='vi'?'Trùng ô: ':'Duplicate slots: ')+k)});
     Object.keys(used).forEach(k=>{if(SYSTEM_KEYS.includes(k))messages.push((cfg.studio_lang==='vi'?'Trùng phím hệ thống: ':'Conflicts with system key: ')+k)});
-    warning.textContent=messages.join(' • ');
+    warning.textContent=messages.join(' · ');
   }
+
   function findHotkeyClash(text, id){
     const vi=cfg.studio_lang==='vi';
     const slotKeys=Object.keys(DEFAULT_SLOT_HOTKEYS).map(n=>slotHotkey(n));
@@ -379,43 +895,52 @@
     if(slotKeys.some((k,i)=>k===text&&Object.keys(DEFAULT_SLOT_HOTKEYS)[i]!==id))return (vi?'Phím này đã dùng cho ô bố cục khác: ':'This key is already used by another layout slot: ')+text;
     return null;
   }
+
   function captureHotkey(button){
     if(stopCapture)stopCapture();
     const label=button.textContent;
-    button.textContent=cfg.studio_lang==='vi'?'Nhấn phím...':'Press shortcut...';post('/api/capture',{active:true});
+    button.classList.add('listening');
+    button.textContent=cfg.studio_lang==='vi'?'Nhấn phím...':'Press key...';
+    post('/api/capture',{active:true},true);
     const done=e=>{
       if(['Control','Alt','Shift','Meta'].includes(e.key))return;
-      e.preventDefault();stopCapture=null;window.removeEventListener('keydown',done,true);post('/api/capture',{active:false});
+      e.preventDefault();stopCapture=null;window.removeEventListener('keydown',done,true);
+      button.classList.remove('listening');
+      post('/api/capture',{active:false},true);
       if(e.key==='Escape'){renderHotkeys();return}
       if(e.metaKey){renderHotkeys();document.getElementById('hotkey-warning').textContent=cfg.studio_lang==='vi'?'Không hỗ trợ phím Windows.':'Windows key is not supported.';return}
       const key=/^Digit\d$/.test(e.code)?e.code.slice(5):e.key===' '?'Space':e.key==='ArrowUp'?'Up':e.key==='ArrowDown'?'Down':e.key.toUpperCase();
       const value=[e.ctrlKey?'Ctrl':null,e.altKey?'Alt':null,e.shiftKey?'Shift':null,key].filter(Boolean).join('+');
       const parsed=hotkeyParts(value);
-      if(!parsed||(parsed.bare&&!/^F(?:[1-9]|1[0-2])$/.test(parsed.key))){renderHotkeys();document.getElementById('hotkey-warning').textContent=cfg.studio_lang==='vi'?'Phím bấm trần chỉ nhận F1-F12.':'Bare keys are limited to F1-F12.';return}
+      if(!parsed||(parsed.bare&&!/^F(?:[1-9]|1[0-2])$/.test(parsed.key))){renderHotkeys();document.getElementById('hotkey-warning').textContent=cfg.studio_lang==='vi'?'Phím bấm trần chỉ nhận F1–F12.':'Bare keys are limited to F1–F12.';return}
       const clash=findHotkeyClash(parsed.text,button.dataset.slot);
       if(clash){renderHotkeys();document.getElementById('hotkey-warning').textContent=clash;return}
       if(!cfg.slot_hotkeys)cfg.slot_hotkeys={};cfg.slot_hotkeys[button.dataset.slot]=parsed.text;
       renderHotkeys();post('/api/save_config',cfg);
     };
-    stopCapture=()=>{window.removeEventListener('keydown',done,true);button.textContent=label;stopCapture=null};
+    stopCapture=()=>{window.removeEventListener('keydown',done,true);button.classList.remove('listening');button.textContent=label;stopCapture=null};
     window.addEventListener('keydown',done,true);
   }
+
   function resetSlotHotkeys(){cfg.slot_hotkeys={...DEFAULT_SLOT_HOTKEYS};renderHotkeys();post('/api/save_config',cfg)}
+
   function pickSlot(n){
     const k=scopeKey();
     if(!cfg.snap_monitor_active_slots)cfg.snap_monitor_active_slots={};
     cfg.snap_monitor_active_slots[k]=dirtySlots[k]=String(n);document.getElementById('sel-slot').value=String(n);
     renderSnap();cloneAct();post('/api/save_config',cfg);
   }
+
   function renderSnap(){
     const sel=document.getElementById('sel-monitor');if(!sel)return;
     const act=scopeSlot('3');
     document.getElementById('lbl-act-slot').textContent=slotHotkey(act);
     const dsel=document.getElementById('sel-desktop'),dopt=dsel&&dsel.options[dsel.selectedIndex],mopt=sel.options[sel.selectedIndex];
-    const lbl=document.getElementById('lbl-scope');if(lbl)lbl.textContent=(dopt?dopt.textContent:'Desktop 1')+' • '+(mopt?mopt.textContent:'');
+    const lbl=document.getElementById('lbl-scope');if(lbl)lbl.textContent=(dopt?dopt.textContent:'Desktop 1')+' · '+(mopt?mopt.textContent:'');
     const lays=scopeLayouts();
-    document.getElementById('snap-list').innerHTML=Object.entries(lays).map(([n,l])=>`<div class="z-card ${n===act?'sel':''}" onclick="pickSlot('${n}')"><div style="display:flex;justify-content:space-between;font-size:12px;font-weight:600"><span>${layoutName(l.name)}</span><span class="kbd">${slotHotkey(n)}</span></div><div class="z-prev">${l.zones.map((z,i)=>`<div class="z-box" style="left:${z[0]*100}%;top:${z[1]*100}%;width:${(z[2]-z[0])*100}%;height:${(z[3]-z[1])*100}%">${i+1}</div>`).join('')}</div></div>`).join('');
+    document.getElementById('snap-list').innerHTML=Object.entries(lays).map(([n,l])=>`<div class="z-card ${n===act?'sel':''}" onclick="pickSlot('${n}')"><div class="z-head"><span>${layoutName(l.name)}</span><span class="kbd accent">${slotHotkey(n)}</span></div><div class="z-prev">${l.zones.map((z,i)=>`<div class="z-box" style="left:${z[0]*100}%;top:${z[1]*100}%;width:${(z[2]-z[0])*100}%;height:${(z[3]-z[1])*100}%">${i+1}</div>`).join('')}</div></div>`).join('');
   }
+
   const cv=document.getElementById('ed-canvas');let dr=false,sx=0,sy=0,cb=null;
   function setTool(t,el){
     tool=t;document.querySelectorAll('#seg-tool .seg-item').forEach(b=>b.classList.remove('active'));el.classList.add('active');
@@ -429,6 +954,7 @@
   }
   function setFull(){zones=[[0,0,1,1]];drawEd()}
   function clrEd(){zones=[];cv.innerHTML=''}
+
   cv.addEventListener('mousedown',e=>{
     const r=cv.getBoundingClientRect(),rx=(e.clientX-r.left)/r.width,ry=(e.clientY-r.top)/r.height;
     if(tool==='draw'){sx=e.clientX-r.left;sy=e.clientY-r.top;dr=true;cb=document.createElement('div');cb.className='z-box';cb.textContent=zones.length+1;cv.appendChild(cb);return}
@@ -440,6 +966,7 @@
   });
   cv.addEventListener('mousemove',e=>{if(!dr)return;const r=cv.getBoundingClientRect(),cx=Math.max(0,Math.min(r.width,e.clientX-r.left)),cy=Math.max(0,Math.min(r.height,e.clientY-r.top));cb.style.left=Math.min(sx,cx)+'px';cb.style.top=Math.min(sy,cy)+'px';cb.style.width=Math.abs(cx-sx)+'px';cb.style.height=Math.abs(cy-sy)+'px'});
   cv.addEventListener('mouseup',e=>{if(!dr)return;dr=false;const r=cv.getBoundingClientRect(),cx=Math.max(0,Math.min(r.width,e.clientX-r.left)),cy=Math.max(0,Math.min(r.height,e.clientY-r.top));const x1=Math.min(sx,cx)/r.width,y1=Math.min(sy,cy)/r.height,x2=Math.max(sx,cx)/r.width,y2=Math.max(sy,cy)/r.height;if((x2-x1)>0.04&&(y2-y1)>0.04){zones.push([+x1.toFixed(3),+y1.toFixed(3),+x2.toFixed(3),+y2.toFixed(3)]);drawEd()}else cb.remove()});
+
   function saveEd(){
     if(!zones.length)return alert(tr('a_zone'));
     const k=scopeKey(),s=document.getElementById('sel-slot').value;
@@ -448,10 +975,13 @@
     if(!cfg.snap_monitor_active_slots)cfg.snap_monitor_active_slots={};
     cfg.snap_monitor_active_slots[k]=dirtySlots[k]=s;renderSnap();post('/api/save_config',cfg);
   }
+
   window.addEventListener('DOMContentLoaded',async()=>{
     const r=await fetch('/api/init'),d=await r.json();
     cfg=d.config;desktops=d.desktops;monitors=d.monitors;
-    if(!cfg.modules)cfg.modules={};if(cfg.aot_show_border===undefined)cfg.aot_show_border=true;if(cfg.snap_magnet_all===undefined)cfg.snap_magnet_all=true;
+    if(!cfg.modules)cfg.modules={};
+    if(cfg.aot_show_border===undefined)cfg.aot_show_border=true;
+    if(cfg.snap_magnet_all===undefined)cfg.snap_magnet_all=true;
     document.getElementById('sel-monitor').innerHTML=monitors.map(m=>`<option value="${m.id}">${monitorLabel(m.label)}</option>`).join('');
     const dsel=document.getElementById('sel-desktop'),curD=(d.current_desktop&&d.current_desktop.num)||1;
     dsel.innerHTML=desktops.map(x=>`<option value="${x.num}" ${x.num===curD?'selected':''}>${x.name}</option>`).join('');

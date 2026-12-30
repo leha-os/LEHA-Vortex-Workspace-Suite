@@ -1,5 +1,5 @@
 """
-LEHA Vortex Workspace Suite (v1.3.15)
+LEHA Vortex Workspace Suite (v1.3.16)
 Enterprise-Grade Windows 10/11 Workspace & Window Management Engine
 
 Architecture:
@@ -437,7 +437,7 @@ def snap_scope_key(mon_id: str, desk_num: Optional[int] = None) -> str:
     return f"D{n}|{mon_id}"
 
 APP_NAME = "LEHA Vortex Workspace Suite"
-APP_VERSION = "v1.3.15"
+APP_VERSION = "v1.3.16"
 
 HOTKEY_DEFAULTS = {str(i): f"Alt+{i}" for i in range(1, 7)}
 HOTKEY_MODIFIERS = {"CTRL": "ctrl", "CONTROL": "ctrl", "ALT": "alt", "SHIFT": "shift"}
@@ -1631,7 +1631,7 @@ class SnapGridManager:
                 best_score, best_idx = score, idx
         return best_idx
 
-    def magnetize_all_windows(self, only_mon_id: Optional[str] = None, force_rearrange: bool = False) -> int:
+    def magnetize_all_windows(self, only_mon_id: Optional[str] = None, force_rearrange: bool = False, include_maximized: bool = False) -> int:
         """Pull every eligible visible window on the current desktop into its monitor's active zones."""
         cfg = self.get_cfg()
         if not cfg.get("modules", {}).get("snap_grid", True):
@@ -1645,6 +1645,8 @@ class SnapGridManager:
         mon_works: Dict[str, wintypes.RECT] = {}
         for h in windows:
             if h in self._unmovable_hwnds:
+                continue
+            if not include_maximized and user32.IsZoomed(h):
                 continue
             if not force_rearrange and now_ms < self._snap_cooldown_ms.get(h, 0):
                 continue
@@ -1726,7 +1728,7 @@ class SnapGridManager:
             cx = (dr.left + dr.right) // 2
             if not (bar_l <= cx < bar_r):
                 continue
-            if dr.top >= bar_b - 1:
+            if dr.top >= bar_b - 4:
                 continue
             if self._is_true_fullscreen(hwnd, dr):
                 continue
@@ -1736,7 +1738,7 @@ class SnapGridManager:
                     user32.ShowWindow(hwnd, SW_RESTORE)
                     user32.ShowWindow(hwnd, SW_MAXIMIZE)
                     dr_after = WindowTopProManager.get_real_window_rect(hwnd)
-                    if dr_after.top >= bar_b - 1:
+                    if dr_after.top >= bar_b - 4:
                         self._snap_cooldown_ms[hwnd] = now_ms + 500
                         continue
                 user32.ShowWindow(hwnd, SW_RESTORE)
@@ -1792,7 +1794,7 @@ class SnapGridManager:
         if not zones:
             return
         if cfg.get("snap_magnet_all", True):
-            self.magnetize_all_windows(only_mon_id=mon_id, force_rearrange=True)
+            self.magnetize_all_windows(only_mon_id=mon_id, force_rearrange=True, include_maximized=False)
         slot_hotkey = slot_hotkey_label(self.get_cfg(), str(slot_key))
         self._render_drag_zones(work, zones, (), banner=f"Desktop {desk_now}  •  {mon_id}  •  Layout {slot_hotkey} ({len(zones)} Zones)")
         self._flash_until_ms = int(kernel32.GetTickCount64()) + 280
@@ -2103,10 +2105,6 @@ class SnapGridManager:
             self._last_restore_scan = now_ms
             self._scan_and_restore_new_windows()
 
-        if cfg.get("snap_magnet_all", True) and not lbtn_down and now_ms - self._last_vacuum_scan >= 450:
-            self._last_vacuum_scan = now_ms
-            self.magnetize_all_windows()
-
         if not lbtn_down and now_ms - self._last_bar_guard_scan >= 320:
             self._last_bar_guard_scan = now_ms
             self.enforce_bar_clearance()
@@ -2149,7 +2147,7 @@ class SnapGridManager:
             user32.SetWindowPos(hwnd, 0, zx + max(0, (zw - fit_w) // 2), zy + max(0, (zh - fit_h) // 2), fit_w, fit_h, SWP_NOZORDER | SWP_NOACTIVATE)
             return
 
-        if not self._is_snap_eligible_window(hwnd):
+        if not self._is_snap_eligible_window(hwnd) or user32.IsZoomed(hwnd):
             return
 
         if restore_on:
@@ -2436,7 +2434,7 @@ class StudioRequestHandler(BaseHTTPRequestHandler):
         elif self.path == "/api/magnetize_all":
             app = getattr(self.server, "app", None)
             if app is not None:
-                app._post_ui(lambda: app.snap.magnetize_all_windows(force_rearrange=True))
+                app._post_ui(lambda: app.snap.magnetize_all_windows(force_rearrange=True, include_maximized=True))
         elif self.path == "/api/capture":
             app = getattr(self.server, "app", None)
             if app is not None:
@@ -2617,7 +2615,7 @@ class LehaVortexSuite:
             elif cmd == 1002:
                 self.toggle_visibility()
             elif cmd == 1004:
-                self.snap.magnetize_all_windows(force_rearrange=True)
+                self.snap.magnetize_all_windows(force_rearrange=True, include_maximized=True)
             elif cmd == 1003:
                 self.quit_app()
         finally:
@@ -2804,7 +2802,7 @@ class LehaVortexSuite:
         edge_exe = next((p for p in edge_paths if p and os.path.exists(p)), None)
         if edge_exe:
             subprocess.Popen(
-                [edge_exe, f"--app={url}", "--window-size=920,680", "--no-first-run", "--no-default-browser-check", "--disable-extensions"],
+                [edge_exe, f"--app={url}", "--window-size=1060,740", "--no-first-run", "--no-default-browser-check", "--disable-extensions"],
                 creationflags=0x00000008,
                 close_fds=True,
             )

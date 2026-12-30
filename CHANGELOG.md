@@ -4,6 +4,18 @@ All notable changes to **LEHA Vortex Workspace Suite** are documented in this fi
 
 ---
 
+## [v1.3.16] — 2026-12-31
+
+### Added
+- **Master-Class Studio UI Redesign:** Rebuilt `studio_ui.html` with a centered responsive workspace layout, crisp vector navigation icons, live 120FPS engine status badge, 3×2 interactive hotkey grid, visual preset swatch cards, individual labeled toggles, tactile `<kbd>` badges, save toast notifications, and zero `"/"` separator clutter.
+
+### Fixed
+- **Maximized Window Shrink Bug:** Removed the background 450ms auto-magnetize loop that could un-maximize windows into the middle zone; Universal Magnet Mode now strictly respects maximized windows (`IsZoomed`) while still capturing Electron, Chromium, UWP, and custom-titlebar windows on drag, on fresh launch, and via **Magnetize Now**.
+- **Top-Bar Clearance Tolerance:** Tightened `enforce_bar_clearance()` to avoid falsely restoring properly maximized windows due to 1–3px DWM hairline offsets.
+- **Documentation Privacy & Accuracy:** Replaced personal desktop names in `docs/assets/hero-banner.svg` with clean generic example labels and corrected the Studio sidebar license label to Apache License 2.0.
+
+---
+
 ## [v1.3.15] — 2026-12-31
 
 ### Added

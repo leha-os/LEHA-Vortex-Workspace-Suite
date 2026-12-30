@@ -28,9 +28,10 @@
 **LEHA Vortex Workspace Suite** is a lightweight, offline-first Windows 10/11 workspace engine written in pure 64-bit Win32 Python (`ctypes` + GDI+ DIBSection + COM). It combines a **120FPS top-docked virtual desktop switcher**, **per-desktop magnetic window zoning**, **DWM-accurate WindowTop controls**, and a **context-aware terminal launcher**—all configured through a local Retina Studio UI with zero telemetry or cloud dependencies.
 
 > [!TIP]
-> **New in v1.3.15 — Zero-Overlap Guard & Universal Magnet Mode**
-> - **Desktop Bar PRO** now actively guards its top work-area reservation (`ABN_POSCHANGED`, `TaskbarCreated`, and a 450ms watchdog) so browsers and frameless apps never slip behind the bar.
-> - **Universal Magnet Mode** (`No App Escapes`) uses a Dual-Engine drag tracker (`GUI_INMOVESIZE` + custom-titlebar coordinate tracking) to capture Electron, Chromium, UWP, and tab-tearoff windows seamlessly.
+> **New in v1.3.16 — Redesigned Studio UI, Maximized-Safe Magnet Mode & Zero-Overlap Guard**
+> - **Flagship Studio UI:** Complete visual redesign with balanced container proportions, crisp vector sidebar icons, 3×2 hotkey grid, visual color preset swatches, live slider fills, and zero slash clutter.
+> - **Maximized-Safe Universal Magnet Mode:** Captures custom-titlebar apps (Electron, Chromium, UWP, tab tear-off) cleanly on drag and launch while always respecting maximized windows.
+> - **Desktop Bar PRO Zero-Overlap Guard:** Actively protects its top work-area reservation so browsers and frameless apps never slip behind the bar.
 
 ---
 
