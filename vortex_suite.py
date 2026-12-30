@@ -1,5 +1,5 @@
 """
-LEHA Vortex Workspace Suite (v1.3.14)
+LEHA Vortex Workspace Suite (v1.3.15)
 Enterprise-Grade Windows 10/11 Workspace & Window Management Engine
 
 Architecture:
@@ -437,7 +437,7 @@ def snap_scope_key(mon_id: str, desk_num: Optional[int] = None) -> str:
     return f"D{n}|{mon_id}"
 
 APP_NAME = "LEHA Vortex Workspace Suite"
-APP_VERSION = "v1.3.14"
+APP_VERSION = "v1.3.15"
 
 HOTKEY_DEFAULTS = {str(i): f"Alt+{i}" for i in range(1, 7)}
 HOTKEY_MODIFIERS = {"CTRL": "ctrl", "CONTROL": "ctrl", "ALT": "alt", "SHIFT": "shift"}
@@ -556,9 +556,12 @@ APP_LICENSE = "Apache License 2.0 - Copyright (c) 2026 Le Ha"
 REG_RUN_KEY = r"Software\Microsoft\Windows\CurrentVersion\Run"
 
 # Win32 Constants
-ABM_NEW, ABM_REMOVE, ABM_QUERYPOS, ABM_SETPOS, ABE_TOP = 0, 1, 2, 3, 1
-GWL_EXSTYLE = -20
-WS_POPUP = 0x80000000
+ABM_NEW, ABM_REMOVE, ABM_QUERYPOS, ABM_SETPOS, ABM_ACTIVATE, ABM_WINDOWPOSCHANGED = 0, 1, 2, 3, 6, 9
+ABE_TOP, ABN_POSCHANGED = 1, 1
+WM_APPBAR_CALLBACK = 0x8000 + 101
+GWL_STYLE, GWL_EXSTYLE = -16, -20
+WS_POPUP, WS_CHILD, WS_THICKFRAME, WS_MAXIMIZEBOX = 0x80000000, 0x40000000, 0x00040000, 0x00010000
+WS_EX_DLGMODALFRAME = 0x00000001
 WS_EX_LAYERED = 0x00080000
 WS_EX_TRANSPARENT = 0x00000020
 WS_EX_TOOLWINDOW = 0x00000080
@@ -566,7 +569,8 @@ WS_EX_TOPMOST = 0x00000008
 WS_EX_NOACTIVATE = 0x08000000
 LWA_ALPHA = 0x00000002
 HWND_TOPMOST, HWND_NOTOPMOST = -1, -2
-SWP_NOMOVE, SWP_NOSIZE, SWP_NOACTIVATE, SWP_SHOWWINDOW = 0x0002, 0x0001, 0x0010, 0x0040
+SWP_NOMOVE, SWP_NOSIZE, SWP_NOZORDER, SWP_NOACTIVATE, SWP_FRAMECHANGED, SWP_SHOWWINDOW = 0x0002, 0x0001, 0x0004, 0x0010, 0x0020, 0x0040
+SW_MAXIMIZE, SMTO_ABORTIFHUNG = 3, 0x0002
 ULW_ALPHA, AC_SRC_OVER, AC_SRC_ALPHA = 0x00000002, 0x00, 0x01
 SW_RESTORE, DWMWA_EXTENDED_FRAME_BOUNDS, DWMWA_CLOAKED, GW_OWNER = 9, 9, 14, 4
 VK_LBUTTON, VK_SHIFT = 0x01, 0x10
@@ -757,6 +761,14 @@ dwmapi.DwmGetWindowAttribute.argtypes = [wintypes.HWND, wintypes.DWORD, ctypes.c
 dwmapi.DwmGetWindowAttribute.restype = ctypes.c_long
 user32.keybd_event.argtypes = [wintypes.BYTE, wintypes.BYTE, wintypes.DWORD, ctypes.c_size_t]
 user32.keybd_event.restype = None
+user32.RegisterWindowMessageW.argtypes = [wintypes.LPCWSTR]
+user32.RegisterWindowMessageW.restype = wintypes.UINT
+user32.GetWindowTextW.argtypes = [wintypes.HWND, wintypes.LPWSTR, ctypes.c_int]
+user32.GetWindowTextW.restype = ctypes.c_int
+user32.SendMessageTimeoutW.argtypes = [wintypes.HWND, wintypes.UINT, wintypes.WPARAM, wintypes.LPARAM, wintypes.UINT, wintypes.UINT, ctypes.POINTER(ctypes.c_ssize_t)]
+user32.SendMessageTimeoutW.restype = ctypes.c_ssize_t
+
+_ACTIVE_BAR_GUARD: Dict[str, int] = {"left": 0, "top": 0, "right": 0, "bottom": 0}
 
 
 
@@ -882,6 +894,7 @@ def load_config_data() -> Dict[str, Any]:
         "snap_span_margin": 95,
         "snap_overlay_opacity": 0.38,
         "snap_restore_last_zone": True,
+        "snap_magnet_all": True,
         "snap_app_history": {},
         "snap_monitors": {"default": default_snap_layouts()},
         "bar_transparent": True,
@@ -975,6 +988,10 @@ def get_all_physical_monitors() -> List[Dict[str, Any]]:
     def _cb(hmon: int, hdc: int, lprect: Any, lparam: int) -> bool:
         mi = MONITORINFO(cbSize=ctypes.sizeof(MONITORINFO))
         if user32.GetMonitorInfoW(hmon, ctypes.byref(mi)):
+            bar_b = _ACTIVE_BAR_GUARD.get("bottom", 0)
+            if bar_b > 0 and mi.rcMonitor.left == _ACTIVE_BAR_GUARD.get("left", 0) and mi.rcMonitor.top == _ACTIVE_BAR_GUARD.get("top", 0):
+                if mi.rcWork.top < bar_b:
+                    mi.rcWork.top = bar_b
             raw_mons.append({
                 "rcMonitor": (mi.rcMonitor.left, mi.rcMonitor.top, mi.rcMonitor.right, mi.rcMonitor.bottom),
                 "rcWork": mi.rcWork,
@@ -1284,6 +1301,17 @@ class WindowTopProManager:
                     pass
 
 
+_EXCLUDED_WINDOW_CLASSES = {
+    "Progman", "WorkerW", "Shell_TrayWnd", "Shell_SecondaryTrayWnd",
+    "NotifyIconOverflowWindow", "TaskListThumbnailWnd", "Windows.UI.Core.CoreWindow",
+    "ApplicationManager_DesktopShellWindow", "EdgeUiInputTopWndClass", "NativeHWNDHost",
+    "ForegroundStaging", "MultitaskingViewFrame", "XamlExplorerHostIslandWindow",
+    "PopupHost", "Shell_InputSwitchTopLevelWindow", "#32770", "#32768",
+    "OperationStatusWindow", "Tooltips_class32", "SysShadow",
+    "LEHA_Vortex_Layered_AppBar_Class",
+}
+
+
 class SnapGridManager:
     def __init__(self, tk_root: tk.Tk, get_cfg_fn: Callable[[], Dict[str, Any]]) -> None:
         self.root, self.get_cfg = tk_root, get_cfg_fn
@@ -1299,10 +1327,84 @@ class SnapGridManager:
         self.seen_ever: set[int] = set()
         self._restore_scan_initialized = False
         self.active_hwnd_bounds: Dict[int, List[float]] = {}
+        self._settled_rects: Dict[int, Tuple[int, int, int, int]] = {}
+        self._unmovable_hwnds: set[int] = set()
+        self._snap_cooldown_ms: Dict[int, int] = {}
+        self._bar_max_bounced: set[int] = set()
         self._last_restore_scan = 0
+        self._last_vacuum_scan = 0
+        self._last_bar_guard_scan = 0
         self._flash_until_ms = 0
         self._overlay_zones_sig: Optional[Tuple[Tuple[float, ...], ...]] = None
         self._drag_desk: Optional[int] = None
+        self._drag_init_rect: Optional[Tuple[int, int, int, int]] = None
+        self._custom_track: Optional[Tuple[int, int, int, int, int]] = None
+        self._custom_dragging: bool = False
+        self._own_pid = os.getpid()
+
+    @staticmethod
+    def _window_title(hwnd: int) -> str:
+        length = user32.GetWindowTextLengthW(hwnd)
+        if length <= 0:
+            return ""
+        buf = ctypes.create_unicode_buffer(min(length + 1, 256))
+        user32.GetWindowTextW(hwnd, buf, len(buf))
+        return buf.value
+
+    @staticmethod
+    def _window_class(hwnd: int) -> str:
+        buf = ctypes.create_unicode_buffer(128)
+        user32.GetClassNameW(hwnd, buf, 128)
+        return buf.value
+
+    @staticmethod
+    def _is_true_fullscreen(hwnd: int, dr: wintypes.RECT) -> bool:
+        if user32.IsZoomed(hwnd):
+            return False
+        cx, cy = (dr.left + dr.right) // 2, (dr.top + dr.bottom) // 2
+        for m in get_all_physical_monitors():
+            ml, mt, mr, mb = m["rcMonitor"]
+            if ml <= cx < mr and mt <= cy < mb:
+                return dr.left <= ml + 2 and dr.top <= mt + 2 and dr.right >= mr - 2 and dr.bottom >= mb - 2
+        return False
+
+    def _is_own_window(self, hwnd: int) -> bool:
+        if not hwnd:
+            return True
+        pid = wintypes.DWORD()
+        user32.GetWindowThreadProcessId(hwnd, ctypes.byref(pid))
+        return pid.value == self._own_pid
+
+    def _is_snap_eligible_window(self, hwnd: int, allow_studio: bool = False) -> bool:
+        if not hwnd or not user32.IsWindow(hwnd) or not user32.IsWindowVisible(hwnd) or user32.IsIconic(hwnd):
+            return False
+        if self._is_own_window(hwnd) or is_window_cloaked(hwnd):
+            return False
+        class_name = self._window_class(hwnd)
+        if class_name in _EXCLUDED_WINDOW_CLASSES:
+            return False
+        style = user32.GetWindowLongW(hwnd, GWL_STYLE)
+        ex_style = user32.GetWindowLongW(hwnd, GWL_EXSTYLE)
+        if style & WS_CHILD:
+            return False
+        if ex_style & (WS_EX_TOOLWINDOW | WS_EX_NOACTIVATE | WS_EX_DLGMODALFRAME):
+            return False
+        if user32.GetWindow(hwnd, GW_OWNER):
+            return False
+        if not ((style & WS_THICKFRAME) or (style & WS_MAXIMIZEBOX)):
+            return False
+        title = self._window_title(hwnd)
+        if not title:
+            return False
+        if not allow_studio and title.startswith("LEHA Vortex Studio"):
+            return False
+        dr = WindowTopProManager.get_real_window_rect(hwnd)
+        w, h = dr.right - dr.left, dr.bottom - dr.top
+        if w < 260 or h < 180:
+            return False
+        if self._is_true_fullscreen(hwnd, dr):
+            return False
+        return True
 
     @staticmethod
     def get_monitor_context_from_point(x: int, y: int) -> Tuple[str, wintypes.RECT]:
@@ -1315,12 +1417,15 @@ class SnapGridManager:
             return mons[0]["id"], mons[0]["rcWork"]
         mi = MONITORINFO(cbSize=ctypes.sizeof(MONITORINFO))
         user32.GetMonitorInfoW(user32.MonitorFromPoint(POINT(x, y), 2), ctypes.byref(mi))
+        bar_b = _ACTIVE_BAR_GUARD.get("bottom", 0)
+        if bar_b > 0 and mi.rcMonitor.left == _ACTIVE_BAR_GUARD.get("left", 0) and mi.rcMonitor.top == _ACTIVE_BAR_GUARD.get("top", 0):
+            if mi.rcWork.top < bar_b:
+                mi.rcWork.top = bar_b
         return "DISPLAY_1", mi.rcWork
 
     @staticmethod
     def get_monitor_context_for_window(hwnd: int) -> Tuple[str, wintypes.RECT]:
-        wr = wintypes.RECT()
-        user32.GetWindowRect(hwnd, ctypes.byref(wr))
+        wr = WindowTopProManager.get_real_window_rect(hwnd)
         return SnapGridManager.get_monitor_context_from_point((wr.left + wr.right) // 2, (wr.top + wr.bottom) // 2)
 
     @staticmethod
@@ -1385,30 +1490,53 @@ class SnapGridManager:
         selected = [zones[i] for i in indices if 0 <= i < len(zones)]
         return [min(z[0] for z in selected), min(z[1] for z in selected), max(z[2] for z in selected), max(z[3] for z in selected)]
 
-    def apply_bounds_to_window(
-        self, hwnd: int, mon_id: str, work: wintypes.RECT, norm_rect: List[float], slot_key: str, indices: Tuple[int, ...], record_history: bool = True
-    ) -> None:
-        mw, mh = work.right - work.left, work.bottom - work.top
+    def _target_visible_rect(self, work: wintypes.RECT, norm_rect: List[float]) -> Tuple[int, int, int, int]:
+        mw, mh = max(1, work.right - work.left), max(1, work.bottom - work.top)
         spacing = int(self.get_cfg().get("snap_zone_spacing", 8))
         half_gap = spacing // 2
+        vx1 = int(work.left + norm_rect[0] * mw) + half_gap
+        vy1 = int(work.top + norm_rect[1] * mh) + half_gap
+        vx2 = max(vx1 + 80, int(work.left + norm_rect[2] * mw) - half_gap)
+        vy2 = max(vy1 + 60, int(work.top + norm_rect[3] * mh) - half_gap)
+        return vx1, vy1, vx2, vy2
+
+    def apply_bounds_to_window(
+        self, hwnd: int, mon_id: str, work: wintypes.RECT, norm_rect: List[float], slot_key: str, indices: Tuple[int, ...], record_history: bool = True
+    ) -> bool:
+        if not user32.IsWindow(hwnd):
+            return False
+        vx1, vy1, vx2, vy2 = self._target_visible_rect(work, norm_rect)
 
         if user32.IsZoomed(hwnd):
             user32.ShowWindow(hwnd, SW_RESTORE)
 
-        wr, dr = wintypes.RECT(), wintypes.RECT()
-        user32.GetWindowRect(hwnd, ctypes.byref(wr))
-        if dwmapi.DwmGetWindowAttribute(hwnd, DWMWA_EXTENDED_FRAME_BOUNDS, ctypes.byref(dr), ctypes.sizeof(dr)) == 0:
-            pad_l, pad_t = max(0, dr.left - wr.left), max(0, dr.top - wr.top)
-            pad_r, pad_b = max(0, wr.right - dr.right), max(0, wr.bottom - dr.bottom)
-        else:
-            pad_l = pad_t = pad_r = pad_b = 0
+        ok = False
+        for _pass in range(2):
+            wr, dr = wintypes.RECT(), wintypes.RECT()
+            user32.GetWindowRect(hwnd, ctypes.byref(wr))
+            if dwmapi.DwmGetWindowAttribute(hwnd, DWMWA_EXTENDED_FRAME_BOUNDS, ctypes.byref(dr), ctypes.sizeof(dr)) == 0:
+                pad_l, pad_t = max(0, dr.left - wr.left), max(0, dr.top - wr.top)
+                pad_r, pad_b = max(0, wr.right - dr.right), max(0, wr.bottom - dr.bottom)
+            else:
+                pad_l = pad_t = pad_r = pad_b = 0
 
-        x = int(work.left + norm_rect[0] * mw) + half_gap - pad_l
-        y = int(work.top + norm_rect[1] * mh) + half_gap - pad_t
-        w = max(80, int((norm_rect[2] - norm_rect[0]) * mw) - spacing + pad_l + pad_r)
-        h = max(60, int((norm_rect[3] - norm_rect[1]) * mh) - spacing + pad_t + pad_b)
-        user32.SetWindowPos(hwnd, 0, x, y, w, h, SWP_NOACTIVATE)
-        self.active_hwnd_bounds[hwnd] = norm_rect
+            x = vx1 - pad_l
+            y = vy1 - pad_t
+            w = max(80, (vx2 - vx1) + pad_l + pad_r)
+            h = max(60, (vy2 - vy1) + pad_t + pad_b)
+            ok = bool(user32.SetWindowPos(hwnd, 0, x, y, w, h, SWP_NOZORDER | SWP_NOACTIVATE))
+            if not ok:
+                self._unmovable_hwnds.add(hwnd)
+                return False
+            dr2 = WindowTopProManager.get_real_window_rect(hwnd)
+            if abs(dr2.left - vx1) <= 3 and abs(dr2.top - vy1) <= 3 and abs(dr2.right - vx2) <= 3 and abs(dr2.bottom - vy2) <= 3:
+                break
+
+        dr_final = WindowTopProManager.get_real_window_rect(hwnd)
+        self.active_hwnd_bounds[hwnd] = list(norm_rect)
+        self._settled_rects[hwnd] = (dr_final.left, dr_final.top, dr_final.right, dr_final.bottom)
+        self._snap_cooldown_ms[hwnd] = int(kernel32.GetTickCount64()) + 700
+        self._unmovable_hwnds.discard(hwnd)
 
         if record_history:
             exe = get_process_exe_name(hwnd)
@@ -1420,6 +1548,234 @@ class SnapGridManager:
                 hist[exe] = rec
                 hist[f"{exe}|D{desk_now}"] = rec
                 save_config_silent(cfg)
+        return True
+
+    def _schedule_post_drop_lock(self, hwnd: int, mon_id: str, slot_key: str, indices: Tuple[int, ...], norm_rect: List[float]) -> None:
+        """Re-enforce drop snap if a Chromium/Electron app repositions itself right after mouse-up."""
+        def _verify(remaining: int) -> None:
+            if remaining <= 0 or not user32.IsWindow(hwnd) or self.dragging_hwnd == hwnd or self.resizing_hwnd == hwnd:
+                return
+            if user32.GetAsyncKeyState(VK_LBUTTON) & 0x8000:
+                return
+            _, work = self._get_work_area_for_mon_id(mon_id, hwnd)
+            vx1, vy1, vx2, vy2 = self._target_visible_rect(work, norm_rect)
+            dr = WindowTopProManager.get_real_window_rect(hwnd)
+            settled = self._settled_rects.get(hwnd)
+            matches_target = (abs(dr.left - vx1) <= 12 and abs(dr.top - vy1) <= 12 and abs(dr.right - vx2) <= 12 and abs(dr.bottom - vy2) <= 12)
+            matches_settled = bool(settled and abs(dr.left - settled[0]) <= 6 and abs(dr.top - settled[1]) <= 6)
+            if not matches_target and not matches_settled:
+                self.apply_bounds_to_window(hwnd, mon_id, work, norm_rect, slot_key, indices, record_history=False)
+            if remaining > 1:
+                self.root.after(110, lambda: _verify(remaining - 1))
+        self.root.after(65, lambda: _verify(2))
+
+    def _list_eligible_windows(self) -> List[int]:
+        found: List[int] = []
+        enum_proc = ctypes.WINFUNCTYPE(wintypes.BOOL, wintypes.HWND, wintypes.LPARAM)
+
+        def _cb(hwnd: int, _: int) -> bool:
+            if self._is_snap_eligible_window(hwnd):
+                found.append(hwnd)
+            return True
+
+        user32.EnumWindows(enum_proc(_cb), 0)
+        return found
+
+    @staticmethod
+    def _rect_matches(r1: Tuple[int, int, int, int], r2: Tuple[int, int, int, int], tol: int = 22) -> bool:
+        return (
+            abs(r1[0] - r2[0]) <= tol
+            and abs(r1[1] - r2[1]) <= tol
+            and abs(r1[2] - r2[2]) <= tol
+            and abs(r1[3] - r2[3]) <= tol
+        )
+
+    def _window_is_captured(self, hwnd: int, dr: wintypes.RECT, work: wintypes.RECT, zones: List[List[float]]) -> bool:
+        cur = (dr.left, dr.top, dr.right, dr.bottom)
+        bar_b = _ACTIVE_BAR_GUARD.get("bottom", 0)
+        if bar_b > 0 and dr.top < bar_b - 2 and work.top >= bar_b:
+            return False
+        settled = self._settled_rects.get(hwnd)
+        if settled and self._rect_matches(cur, settled, tol=18):
+            return True
+        active_norm = self.active_hwnd_bounds.get(hwnd)
+        if active_norm:
+            tv = self._target_visible_rect(work, active_norm)
+            if self._rect_matches(cur, tv, tol=22):
+                return True
+        for z in zones:
+            zv = self._target_visible_rect(work, z)
+            if self._rect_matches(cur, zv, tol=22):
+                return True
+        return False
+
+    def _pick_best_zone_for_window(
+        self, hwnd: int, work: wintypes.RECT, zones: List[List[float]], occupied: Optional[Dict[int, int]] = None
+    ) -> int:
+        if not zones:
+            return 0
+        dr = WindowTopProManager.get_real_window_rect(hwnd)
+        cx, cy = (dr.left + dr.right) * 0.5, (dr.top + dr.bottom) * 0.5
+        best_idx = 0
+        best_score = -1e18
+        for idx, z in enumerate(zones):
+            zx1, zy1, zx2, zy2 = self._target_visible_rect(work, z)
+            ix = max(0, min(dr.right, zx2) - max(dr.left, zx1))
+            iy = max(0, min(dr.bottom, zy2) - max(dr.top, zy1))
+            overlap = float(ix * iy)
+            zcx, zcy = (zx1 + zx2) * 0.5, (zy1 + zy2) * 0.5
+            dist = math.hypot(cx - zcx, cy - zcy)
+            occ_penalty = (occupied.get(idx, 0) * 1e9) if occupied is not None else 0.0
+            score = overlap - dist * 50.0 - occ_penalty
+            if score > best_score:
+                best_score, best_idx = score, idx
+        return best_idx
+
+    def magnetize_all_windows(self, only_mon_id: Optional[str] = None, force_rearrange: bool = False) -> int:
+        """Pull every eligible visible window on the current desktop into its monitor's active zones."""
+        cfg = self.get_cfg()
+        if not cfg.get("modules", {}).get("snap_grid", True):
+            return 0
+        if self.dragging_hwnd or self.resizing_hwnd or (user32.GetAsyncKeyState(VK_LBUTTON) & 0x8000):
+            return 0
+        now_ms = int(kernel32.GetTickCount64())
+        desk_now = current_desktop_number()
+        windows = self._list_eligible_windows()
+        by_mon: Dict[str, List[int]] = {}
+        mon_works: Dict[str, wintypes.RECT] = {}
+        for h in windows:
+            if h in self._unmovable_hwnds:
+                continue
+            if not force_rearrange and now_ms < self._snap_cooldown_ms.get(h, 0):
+                continue
+            mid, work = self.get_monitor_context_for_window(h)
+            if only_mon_id and mid != only_mon_id:
+                continue
+            by_mon.setdefault(mid, []).append(h)
+            mon_works[mid] = work
+
+        moved = 0
+        for mid, hwnds in by_mon.items():
+            work = mon_works[mid]
+            slot_key = self.get_active_slot_for_monitor(mid, desk_now)
+            zones = self.get_zones_for_monitor(mid, slot_key, desk_now)
+            if not zones:
+                continue
+            occupied: Dict[int, int] = {}
+            escaped: List[int] = []
+            for h in hwnds:
+                dr = WindowTopProManager.get_real_window_rect(h)
+                if not force_rearrange and self._window_is_captured(h, dr, work, zones):
+                    z_idx = self._pick_best_zone_for_window(h, work, zones)
+                    occupied[z_idx] = occupied.get(z_idx, 0) + 1
+                else:
+                    escaped.append(h)
+            if force_rearrange:
+                escaped.sort(key=lambda h: (WindowTopProManager.get_real_window_rect(h).left, WindowTopProManager.get_real_window_rect(h).top))
+            for h in escaped:
+                z_idx = self._pick_best_zone_for_window(h, work, zones, occupied=occupied)
+                occupied[z_idx] = occupied.get(z_idx, 0) + 1
+                if self.apply_bounds_to_window(h, mid, work, zones[z_idx], slot_key, (z_idx,), record_history=False):
+                    moved += 1
+        return moved
+
+    def enforce_bar_clearance(self) -> None:
+        """Ensure NO non-fullscreen window sits underneath Desktop Bar PRO."""
+        bar_b = _ACTIVE_BAR_GUARD.get("bottom", 0)
+        if bar_b <= 0:
+            return
+        if self.dragging_hwnd or self.resizing_hwnd or (user32.GetAsyncKeyState(VK_LBUTTON) & 0x8000):
+            return
+        bar_l = _ACTIVE_BAR_GUARD.get("left", 0)
+        bar_r = _ACTIVE_BAR_GUARD.get("right", 0)
+        mons = get_all_physical_monitors()
+        prim_work = None
+        for m in mons:
+            if m["rcMonitor"][0] == bar_l and m["rcMonitor"][1] == _ACTIVE_BAR_GUARD.get("top", 0):
+                prim_work = m["rcWork"]
+                break
+        if prim_work is None:
+            return
+
+        now_ms = int(kernel32.GetTickCount64())
+        work_bottom = max(bar_b + 120, prim_work.bottom)
+        work_left = prim_work.left
+        work_right = prim_work.right
+        enum_proc = ctypes.WINFUNCTYPE(wintypes.BOOL, wintypes.HWND, wintypes.LPARAM)
+        candidates: List[int] = []
+
+        def _cb(hwnd: int, _: int) -> bool:
+            if not user32.IsWindowVisible(hwnd) or user32.IsIconic(hwnd) or self._is_own_window(hwnd) or is_window_cloaked(hwnd):
+                return True
+            if hwnd in self._unmovable_hwnds or now_ms < self._snap_cooldown_ms.get(hwnd, 0):
+                return True
+            cls = self._window_class(hwnd)
+            if cls in _EXCLUDED_WINDOW_CLASSES:
+                return True
+            ex_style = user32.GetWindowLongW(hwnd, GWL_EXSTYLE)
+            if ex_style & (WS_EX_TOOLWINDOW | WS_EX_NOACTIVATE):
+                return True
+            candidates.append(hwnd)
+            return True
+
+        user32.EnumWindows(enum_proc(_cb), 0)
+        for hwnd in candidates:
+            dr = WindowTopProManager.get_real_window_rect(hwnd)
+            if dr.right <= dr.left or dr.bottom <= dr.top:
+                continue
+            cx = (dr.left + dr.right) // 2
+            if not (bar_l <= cx < bar_r):
+                continue
+            if dr.top >= bar_b - 1:
+                continue
+            if self._is_true_fullscreen(hwnd, dr):
+                continue
+            if user32.IsZoomed(hwnd):
+                if hwnd not in self._bar_max_bounced:
+                    self._bar_max_bounced.add(hwnd)
+                    user32.ShowWindow(hwnd, SW_RESTORE)
+                    user32.ShowWindow(hwnd, SW_MAXIMIZE)
+                    dr_after = WindowTopProManager.get_real_window_rect(hwnd)
+                    if dr_after.top >= bar_b - 1:
+                        self._snap_cooldown_ms[hwnd] = now_ms + 500
+                        continue
+                user32.ShowWindow(hwnd, SW_RESTORE)
+                wr, dr2 = wintypes.RECT(), wintypes.RECT()
+                user32.GetWindowRect(hwnd, ctypes.byref(wr))
+                if dwmapi.DwmGetWindowAttribute(hwnd, DWMWA_EXTENDED_FRAME_BOUNDS, ctypes.byref(dr2), ctypes.sizeof(dr2)) == 0:
+                    pl, pt_p = max(0, dr2.left - wr.left), max(0, dr2.top - wr.top)
+                    pr, pb = max(0, wr.right - dr2.right), max(0, wr.bottom - dr2.bottom)
+                else:
+                    pl = pt_p = pr = pb = 0
+                ok = bool(user32.SetWindowPos(
+                    hwnd, 0,
+                    work_left - pl, bar_b - pt_p,
+                    max(200, (work_right - work_left) + pl + pr),
+                    max(150, (work_bottom - bar_b) + pt_p + pb),
+                    SWP_NOZORDER | SWP_NOACTIVATE,
+                ))
+                if not ok:
+                    self._unmovable_hwnds.add(hwnd)
+                else:
+                    self._snap_cooldown_ms[hwnd] = now_ms + 700
+            else:
+                wr = wintypes.RECT()
+                user32.GetWindowRect(hwnd, ctypes.byref(wr))
+                pad_t = max(0, dr.top - wr.top)
+                pad_b = max(0, wr.bottom - dr.bottom)
+                new_y = bar_b - pad_t
+                cur_vis_h = dr.bottom - dr.top
+                max_vis_h = max(120, work_bottom - bar_b)
+                new_vis_h = min(cur_vis_h, max_vis_h)
+                new_h = new_vis_h + pad_t + pad_b
+                ok = bool(user32.SetWindowPos(hwnd, 0, wr.left, new_y, wr.right - wr.left, new_h, SWP_NOZORDER | SWP_NOACTIVATE))
+                if not ok:
+                    self._unmovable_hwnds.add(hwnd)
+                else:
+                    dr_f = WindowTopProManager.get_real_window_rect(hwnd)
+                    if hwnd in self._settled_rects:
+                        self._settled_rects[hwnd] = (dr_f.left, dr_f.top, dr_f.right, dr_f.bottom)
+                    self._snap_cooldown_ms[hwnd] = now_ms + 700
 
     def switch_monitor_layout(self, slot_key: str) -> None:
         pt = POINT()
@@ -1435,6 +1791,8 @@ class SnapGridManager:
         zones = self.get_zones_for_monitor(mon_id, str(slot_key), desk_now)
         if not zones:
             return
+        if cfg.get("snap_magnet_all", True):
+            self.magnetize_all_windows(only_mon_id=mon_id, force_rearrange=True)
         slot_hotkey = slot_hotkey_label(self.get_cfg(), str(slot_key))
         self._render_drag_zones(work, zones, (), banner=f"Desktop {desk_now}  •  {mon_id}  •  Layout {slot_hotkey} ({len(zones)} Zones)")
         self._flash_until_ms = int(kernel32.GetTickCount64()) + 280
@@ -1497,13 +1855,7 @@ class SnapGridManager:
             canvas.create_text(w // 2, 34, text=banner, fill="#38bdf8", font=("Segoe UI", 14, "bold"))
 
     def _still_docked(self, hwnd: int, work: wintypes.RECT, norm: List[float], moving: Tuple[int, ...] = ()) -> bool:
-        """True while the window still sits in its remembered zone.
-
-        The memory goes stale when a window is moved without snapping (Win+arrows,
-        overlay off, Shift not held). Left and top must match; right and bottom may
-        reach further (apps with a minimum size). `moving` lists the edges being
-        dragged right now (0=left, 1=top, 2=right, 3=bottom); those are skipped.
-        """
+        """True while the window still sits in its remembered zone."""
         rect = WindowTopProManager.get_real_window_rect(hwnd)
         mw, mh = max(1, work.right - work.left), max(1, work.bottom - work.top)
         half_gap = int(self.get_cfg().get("snap_zone_spacing", 8)) // 2
@@ -1537,6 +1889,7 @@ class SnapGridManager:
         ]
         old_norm = self.active_hwnd_bounds.get(active_hwnd, self.resize_start_norm)
         self.active_hwnd_bounds[active_hwnd] = new_norm
+        self._settled_rects[active_hwnd] = (dr.left, dr.top, dr.right, dr.bottom)
 
         eps = 0.025
         for h_other, b_other in list(self.active_hwnd_bounds.items()):
@@ -1544,7 +1897,6 @@ class SnapGridManager:
                 continue
             if user32.IsIconic(h_other) or user32.IsZoomed(h_other):
                 continue
-            # Windows on other virtual desktops still report "visible", but are cloaked.
             if is_window_cloaked(h_other):
                 continue
             wr_o = wintypes.RECT()
@@ -1556,7 +1908,6 @@ class SnapGridManager:
             o_mon, _ = self.get_monitor_context_for_window(h_other)
             if o_mon != mon_id:
                 continue
-            # Judged once per drag, before anything moves: a neighbour with size limits keeps following.
             if h_other not in self._docked_neighbors:
                 self._docked_neighbors[h_other] = self._still_docked(h_other, work, b_other)
             if not self._docked_neighbors[h_other]:
@@ -1575,38 +1926,125 @@ class SnapGridManager:
             if changed and (updated[2] - updated[0]) > 0.08 and (updated[3] - updated[1]) > 0.08:
                 self.apply_bounds_to_window(h_other, mon_id, work, updated, self.get_active_slot_for_monitor(mon_id), (0,), record_history=False)
 
+    @staticmethod
+    def _safe_nchittest(hwnd: int, x: int, y: int) -> int:
+        res = ctypes.c_ssize_t(0)
+        lparam_pt = ((y & 0xFFFF) << 16) | (x & 0xFFFF)
+        ok = user32.SendMessageTimeoutW(hwnd, WM_NCHITTEST, 0, lparam_pt, SMTO_ABORTIFHUNG, 25, ctypes.byref(res))
+        return int(res.value) if ok else 0
+
     def poll_drag_and_restore(self) -> None:
         cfg = self.get_cfg()
         now_ms = int(kernel32.GetTickCount64())
         if not cfg.get("modules", {}).get("snap_grid", True):
             self._restore_scan_initialized = False
             self._hide_overlay()
+            if not (user32.GetAsyncKeyState(VK_LBUTTON) & 0x8000) and now_ms - self._last_bar_guard_scan >= 320:
+                self._last_bar_guard_scan = now_ms
+                self.enforce_bar_clearance()
             return
 
+        lbtn_down = bool(user32.GetAsyncKeyState(VK_LBUTTON) & 0x8000)
         gti = GUITHREADINFO(cbSize=ctypes.sizeof(GUITHREADINFO))
         fg_hwnd = user32.GetForegroundWindow()
-        tid = user32.GetWindowThreadProcessId(fg_hwnd, None) if fg_hwnd else 0
         in_movesize = False
-        if tid and user32.GetGUIThreadInfo(tid, ctypes.byref(gti)):
-            if (gti.flags & 0x0002) and gti.hwndMoveSize and (user32.GetAsyncKeyState(VK_LBUTTON) & 0x8000):
+        movesize_hwnd = 0
+
+        # Engine 1: Standard Win32 GUI_INMOVESIZE (check foreground + window under cursor)
+        if lbtn_down:
+            check_hwnds: List[int] = []
+            if fg_hwnd:
+                check_hwnds.append(fg_hwnd)
+            pt_cur = POINT()
+            if user32.GetCursorPos(ctypes.byref(pt_cur)):
+                h_pt = user32.WindowFromPoint(pt_cur)
+                h_root = user32.GetAncestor(h_pt, 2) or h_pt if h_pt else 0
+                if h_root and h_root not in check_hwnds:
+                    check_hwnds.append(h_root)
+            for ch in check_hwnds:
+                tid = user32.GetWindowThreadProcessId(ch, None)
+                if tid and user32.GetGUIThreadInfo(tid, ctypes.byref(gti)):
+                    if (gti.flags & 0x0002) and gti.hwndMoveSize:
+                        movesize_hwnd = gti.hwndMoveSize
+                        in_movesize = True
+                        break
+
+        if in_movesize and movesize_hwnd:
+            self._custom_track = None
+            self._custom_dragging = False
+            if self.dragging_hwnd != movesize_hwnd:
+                self.dragging_hwnd = movesize_hwnd
+                self._drag_desk = current_desktop_number()
+                wr0 = wintypes.RECT()
+                user32.GetWindowRect(movesize_hwnd, ctypes.byref(wr0))
+                self._drag_init_rect = (wr0.left, wr0.top, wr0.right - wr0.left, wr0.bottom - wr0.top)
+                pt_hit = POINT()
+                user32.GetCursorPos(ctypes.byref(pt_hit))
+                ht = self._safe_nchittest(movesize_hwnd, pt_hit.x, pt_hit.y)
+                self.is_resize_session = (10 <= ht <= 17)
+                self._docked_neighbors.clear()
+                if self.is_resize_session and movesize_hwnd in self.active_hwnd_bounds:
+                    norm = self.active_hwnd_bounds[movesize_hwnd]
+                    _, work = self.get_monitor_context_for_window(movesize_hwnd)
+                    moving = tuple(i for i, codes in enumerate(((10, 13, 16), (12, 13, 14), (11, 14, 17), (15, 16, 17))) if ht in codes)
+                    if self._still_docked(movesize_hwnd, work, norm, moving):
+                        self.resizing_hwnd = movesize_hwnd
+                        self.resize_start_norm = list(norm)
+            elif self.is_resize_session and self._drag_init_rect is not None:
+                wr_now = wintypes.RECT()
+                user32.GetWindowRect(movesize_hwnd, ctypes.byref(wr_now))
+                l0, t0, w0, h0 = self._drag_init_rect
+                nw, nh = wr_now.right - wr_now.left, wr_now.bottom - wr_now.top
+                if abs(nw - w0) <= 2 and abs(nh - h0) <= 2 and (abs(wr_now.left - l0) >= 6 or abs(wr_now.top - t0) >= 6):
+                    self.is_resize_session = False
+                    self.resizing_hwnd = None
+                    self.resize_start_norm = None
+
+        # Engine 2: Custom-titlebar / Electron / Chromium / Tab-tearoff drag detection
+        elif lbtn_down:
+            if self._custom_dragging and self.dragging_hwnd and user32.IsWindow(self.dragging_hwnd):
                 in_movesize = True
-                if self.dragging_hwnd != gti.hwndMoveSize:
-                    self.dragging_hwnd = gti.hwndMoveSize
-                    self._drag_desk = current_desktop_number()
-                    pt_hit = POINT()
-                    user32.GetCursorPos(ctypes.byref(pt_hit))
-                    lparam_pt = (pt_hit.y << 16) | (pt_hit.x & 0xFFFF)
-                    ht = user32.SendMessageW(gti.hwndMoveSize, WM_NCHITTEST, 0, lparam_pt)
-                    self.is_resize_session = (10 <= ht <= 17)
-                    self._docked_neighbors.clear()
-                    if self.is_resize_session and gti.hwndMoveSize in self.active_hwnd_bounds:
-                        norm = self.active_hwnd_bounds[gti.hwndMoveSize]
-                        _, work = self.get_monitor_context_for_window(gti.hwndMoveSize)
-                        # Hit-test codes that move each edge: left, top, right, bottom.
-                        moving = tuple(i for i, codes in enumerate(((10, 13, 16), (12, 13, 14), (11, 14, 17), (15, 16, 17))) if ht in codes)
-                        if self._still_docked(gti.hwndMoveSize, work, norm, moving):
-                            self.resizing_hwnd = gti.hwndMoveSize
-                            self.resize_start_norm = list(norm)
+            else:
+                pt_cur = POINT()
+                user32.GetCursorPos(ctypes.byref(pt_cur))
+                h_pt = user32.WindowFromPoint(pt_cur)
+                h_root = (user32.GetAncestor(h_pt, 2) or h_pt) if h_pt else 0
+                cand = 0
+                for c_try in (fg_hwnd, h_root):
+                    if c_try and self._is_snap_eligible_window(c_try, allow_studio=True):
+                        cand = c_try
+                        break
+                if cand:
+                    wr_c = wintypes.RECT()
+                    user32.GetWindowRect(cand, ctypes.byref(wr_c))
+                    cl, ct, cw, ch = wr_c.left, wr_c.top, wr_c.right - wr_c.left, wr_c.bottom - wr_c.top
+                    if self._custom_track is None or self._custom_track[0] != cand:
+                        self._custom_track = (cand, cl, ct, cw, ch)
+                    else:
+                        _, l0, t0, w0, h0 = self._custom_track
+                        moved = abs(cl - l0) >= 6 or abs(ct - t0) >= 6
+                        same_size = abs(cw - w0) <= 2 and abs(ch - h0) <= 2
+                        resized = abs(cw - w0) >= 6 or abs(ch - h0) >= 6
+                        if moved and same_size:
+                            self.dragging_hwnd = cand
+                            self._drag_desk = current_desktop_number()
+                            self._custom_dragging = True
+                            self.is_resize_session = False
+                            in_movesize = True
+                        elif resized:
+                            self.dragging_hwnd = cand
+                            self.is_resize_session = True
+                            self._custom_dragging = True
+                            in_movesize = True
+                            if cand in self.active_hwnd_bounds:
+                                self.resizing_hwnd = cand
+                                self.resize_start_norm = list(self.active_hwnd_bounds[cand])
+                else:
+                    self._custom_track = None
+        else:
+            self._custom_track = None
+            self._custom_dragging = False
+            self._drag_init_rect = None
 
         if in_movesize and self.is_resize_session:
             self._flash_until_ms = 0
@@ -1634,31 +2072,44 @@ class SnapGridManager:
             self.resize_start_norm = None
             self._docked_neighbors.clear()
             if self.resizing_hwnd is not None:
+                if user32.IsWindow(self.resizing_hwnd):
+                    dr_r = WindowTopProManager.get_real_window_rect(self.resizing_hwnd)
+                    self._settled_rects[self.resizing_hwnd] = (dr_r.left, dr_r.top, dr_r.right, dr_r.bottom)
                 self.resizing_hwnd = None
                 self.dragging_hwnd = None
                 self._drag_desk = None
             elif self.dragging_hwnd is not None:
                 target_hwnd, target_mon, target_sel = self.dragging_hwnd, self.overlay_mon_id, self.selected_indices
+                drag_desk = self._drag_desk
                 self.dragging_hwnd = None
+                self._drag_desk = None
                 self._hide_overlay()
                 if target_mon and target_sel and user32.IsWindow(target_hwnd):
                     pt = POINT()
                     user32.GetCursorPos(ctypes.byref(pt))
                     _, work = self.get_monitor_context_from_point(pt.x, pt.y)
-                    slot_key = self.get_active_slot_for_monitor(target_mon, self._drag_desk)
-                    zones = self.get_zones_for_monitor(target_mon, slot_key, self._drag_desk)
-                    self._drag_desk = None
-                    self.apply_bounds_to_window(target_hwnd, target_mon, work, self.merge_zone_rects(zones, target_sel), slot_key, target_sel, True)
+                    slot_key = self.get_active_slot_for_monitor(target_mon, drag_desk)
+                    zones = self.get_zones_for_monitor(target_mon, slot_key, drag_desk)
+                    merged_norm = self.merge_zone_rects(zones, target_sel)
+                    if self.apply_bounds_to_window(target_hwnd, target_mon, work, merged_norm, slot_key, target_sel, True):
+                        self._schedule_post_drop_lock(target_hwnd, target_mon, slot_key, target_sel, merged_norm)
             elif self._flash_until_ms > 0 and now_ms >= self._flash_until_ms:
                 self._flash_until_ms = 0
                 self._hide_overlay()
 
-        if not cfg.get("snap_restore_last_zone", True):
-            # Re-seed when switched on again, so windows opened meanwhile stay put.
+        if not cfg.get("snap_restore_last_zone", True) and not cfg.get("snap_magnet_all", True):
             self._restore_scan_initialized = False
-        elif now_ms - self._last_restore_scan >= 15:
+        elif now_ms - self._last_restore_scan >= 20:
             self._last_restore_scan = now_ms
             self._scan_and_restore_new_windows()
+
+        if cfg.get("snap_magnet_all", True) and not lbtn_down and now_ms - self._last_vacuum_scan >= 450:
+            self._last_vacuum_scan = now_ms
+            self.magnetize_all_windows()
+
+        if not lbtn_down and now_ms - self._last_bar_guard_scan >= 320:
+            self._last_bar_guard_scan = now_ms
+            self.enforce_bar_clearance()
 
     def _find_parent_zone_for_child(self, hwnd: int, history: Dict[str, Dict[str, Any]]) -> Optional[Tuple[int, List[float]]]:
         owner_hwnd = user32.GetWindow(hwnd, GW_OWNER) or user32.GetParent(hwnd)
@@ -1669,24 +2120,23 @@ class SnapGridManager:
             owner_exe = get_process_exe_name(root_owner)
             if owner_exe and owner_exe in history and history[owner_exe].get("norm_rect"):
                 return root_owner, history[owner_exe]["norm_rect"]
-
         return None
 
     def _restore_window_delayed(self, hwnd: int) -> None:
-        if not user32.IsWindow(hwnd) or not user32.IsWindowVisible(hwnd) or user32.IsIconic(hwnd):
+        if not user32.IsWindow(hwnd) or not user32.IsWindowVisible(hwnd) or user32.IsIconic(hwnd) or self._is_own_window(hwnd):
             return
-        cls_buf = ctypes.create_unicode_buffer(128)
-        user32.GetClassNameW(hwnd, cls_buf, 128)
-        class_name = cls_buf.value
+        class_name = self._window_class(hwnd)
         ex_style = user32.GetWindowLongW(hwnd, GWL_EXSTYLE)
         is_dialog = class_name == "#32770" or bool(ex_style & 0x0001)
         cfg = self.get_cfg()
-        if not cfg.get("snap_restore_last_zone", True):
+        restore_on = bool(cfg.get("snap_restore_last_zone", True))
+        magnet_on = bool(cfg.get("snap_magnet_all", True))
+        if not restore_on and not magnet_on:
             return
         history: Dict[str, Dict[str, Any]] = cfg.get("snap_app_history", {})
 
         parent_info = self._find_parent_zone_for_child(hwnd, history)
-        if parent_info is not None and is_dialog:
+        if parent_info is not None and is_dialog and restore_on:
             parent_h, parent_norm = parent_info
             _, work = self.get_monitor_context_for_window(parent_h)
             mw, mh = work.right - work.left, work.bottom - work.top
@@ -1696,30 +2146,37 @@ class SnapGridManager:
             user32.GetWindowRect(hwnd, ctypes.byref(cr))
             cw, ch = max(120, cr.right - cr.left), max(90, cr.bottom - cr.top)
             fit_w, fit_h = min(cw, max(240, zw - 16)), min(ch, max(180, zh - 16))
-            user32.SetWindowPos(hwnd, 0, zx + max(0, (zw - fit_w) // 2), zy + max(0, (zh - fit_h) // 2), fit_w, fit_h, SWP_NOACTIVATE)
+            user32.SetWindowPos(hwnd, 0, zx + max(0, (zw - fit_w) // 2), zy + max(0, (zh - fit_h) // 2), fit_w, fit_h, SWP_NOZORDER | SWP_NOACTIVATE)
             return
 
-        if class_name in ("#32770", "OperationStatusWindow", "Shell_TrayWnd", "NotifyIconOverflowWindow"):
+        if not self._is_snap_eligible_window(hwnd):
             return
-        if parent_info is not None:
-            return
-        # An ownerless popup of an app that already has a snapped window stays where the app put it.
-        child_pid = wintypes.DWORD()
-        user32.GetWindowThreadProcessId(hwnd, ctypes.byref(child_pid))
-        if child_pid.value:
-            for sibling_hwnd in tuple(self.active_hwnd_bounds):
-                if sibling_hwnd != hwnd and user32.IsWindow(sibling_hwnd) and user32.IsWindowVisible(sibling_hwnd):
-                    sibling_pid = wintypes.DWORD()
-                    user32.GetWindowThreadProcessId(sibling_hwnd, ctypes.byref(sibling_pid))
-                    if sibling_pid.value == child_pid.value:
-                        return
-        exe = get_process_exe_name(hwnd)
-        rec = (history.get(f"{exe}|D{current_desktop_number()}") or history.get(exe)) if exe else None
-        if rec:
-            norm_rect = rec.get("norm_rect")
-            if norm_rect:
-                target_mon, work = self._get_work_area_for_mon_id(rec.get("mon_id", ""), hwnd)
-                self.apply_bounds_to_window(hwnd, target_mon, work, norm_rect, str(rec.get("slot", "3")), tuple(rec.get("indices", [0])), False)
+
+        if restore_on:
+            exe = get_process_exe_name(hwnd)
+            rec = (history.get(f"{exe}|D{current_desktop_number()}") or history.get(exe)) if exe else None
+            if rec:
+                norm_rect = rec.get("norm_rect")
+                if norm_rect:
+                    target_mon, work = self._get_work_area_for_mon_id(rec.get("mon_id", ""), hwnd)
+                    self.apply_bounds_to_window(hwnd, target_mon, work, norm_rect, str(rec.get("slot", "3")), tuple(rec.get("indices", [0])), False)
+                    return
+
+        if magnet_on:
+            mon_id, work = self.get_monitor_context_for_window(hwnd)
+            desk_now = current_desktop_number()
+            slot_key = self.get_active_slot_for_monitor(mon_id, desk_now)
+            zones = self.get_zones_for_monitor(mon_id, slot_key, desk_now)
+            if zones:
+                occupied: Dict[int, int] = {}
+                for other_h in self._list_eligible_windows():
+                    if other_h != hwnd:
+                        omid, _ = self.get_monitor_context_for_window(other_h)
+                        if omid == mon_id:
+                            oz = self._pick_best_zone_for_window(other_h, work, zones)
+                            occupied[oz] = occupied.get(oz, 0) + 1
+                z_idx = self._pick_best_zone_for_window(hwnd, work, zones, occupied=occupied)
+                self.apply_bounds_to_window(hwnd, mon_id, work, zones[z_idx], slot_key, (z_idx,), False)
 
     def _scan_and_restore_new_windows(self) -> None:
         visible_now: set[int] = set()
@@ -1735,16 +2192,16 @@ class SnapGridManager:
             return True
 
         user32.EnumWindows(enum_proc(_enum_cb), 0)
+        self._unmovable_hwnds.intersection_update(open_now)
+        self._bar_max_bounced.intersection_update(open_now)
         if not self._restore_scan_initialized:
-            # Minimized and hidden windows already exist too: showing them later is not "new".
             self.seen_ever.update(open_now)
             self._restore_scan_initialized = True
             return
         brand_new_hwnds = scan_new_handles(visible_now, self.seen_ever, lambda h: h in open_now or bool(user32.IsWindow(h)))
 
-        own_root = user32.GetParent(self.root.winfo_id()) or self.root.winfo_id()
         for hwnd in brand_new_hwnds:
-            if hwnd not in (self.root.winfo_id(), own_root):
+            if not self._is_own_window(hwnd):
                 self._restore_window_delayed(hwnd)
 
 
@@ -1752,16 +2209,19 @@ class PureWin32AppBar:
     """Zero-flicker native Win32 Layered Window for the Top Virtual Desktop Bar."""
 
     def __init__(self, on_left_click: Callable[[int, int], None], on_right_click: Callable[[int, int], None],
-                 on_hover: Callable[[int], None], on_leave: Callable[[], None]) -> None:
+                 on_hover: Callable[[int], None], on_leave: Callable[[], None],
+                 on_pos_changed: Optional[Callable[[], None]] = None) -> None:
         self.on_left_click = on_left_click
         self.on_right_click = on_right_click
         self.on_hover = on_hover
         self.on_leave = on_leave
+        self.on_pos_changed = on_pos_changed
         self.hwnd: int = 0
         self.appbar_registered = False
         self.last_reserved_rect: Optional[Tuple[int, int, int, int]] = None
         self._dib_cache: Optional[Tuple[int, int, int, int, int, ctypes.c_void_p]] = None
         self._tracking_leave = False
+        self._wm_taskbar_created = int(user32.RegisterWindowMessageW("TaskbarCreated") or 0)
         self._wndproc_ref = WNDPROC_TYPE(self._wndproc)
         self._create_window()
 
@@ -1784,7 +2244,7 @@ class PureWin32AppBar:
         )
         if not user32.RegisterClassExW(ctypes.byref(wc)):
             _reg_err = kernel32.GetLastError()
-            if _reg_err != 1410:  # 1410 = class already registered (harmless)
+            if _reg_err != 1410:
                 _log_error(f"appbar-register-class winerror={_reg_err}")
         ex_style = WS_EX_LAYERED | WS_EX_TOOLWINDOW | WS_EX_TOPMOST | WS_EX_NOACTIVATE
         self.hwnd = user32.CreateWindowExW(ex_style, cls_name, "LEHA Desktop Bar", WS_POPUP, 0, 0, 100, 28, None, None, hinst, None)
@@ -1792,6 +2252,16 @@ class PureWin32AppBar:
             _log_error(f"appbar-create-window winerror={kernel32.GetLastError()}")
 
     def _wndproc(self, hwnd: int, msg: int, wparam: int, lparam: int) -> int:
+        if msg == WM_APPBAR_CALLBACK:
+            if wparam == ABN_POSCHANGED and self.on_pos_changed is not None:
+                self.on_pos_changed()
+            return 0
+        if self._wm_taskbar_created and msg == self._wm_taskbar_created:
+            self.appbar_registered = False
+            self.last_reserved_rect = None
+            if self.on_pos_changed is not None:
+                self.on_pos_changed()
+            return 0
         if msg == WM_LBUTTONDOWN:
             x, y = ctypes.c_short(lparam & 0xFFFF).value, ctypes.c_short((lparam >> 16) & 0xFFFF).value
             self.on_left_click(x, y)
@@ -1835,11 +2305,19 @@ class PureWin32AppBar:
         self._dib_cache = (w, h, mem_dc, h_bitmap, old_bmp, bits_ptr)
         return self._dib_cache
 
-    def reserve_space(self, left: int, top: int, width: int, height: int) -> Tuple[int, int]:
+    def reserve_space(self, left: int, top: int, width: int, height: int, force: bool = False) -> Tuple[int, int]:
         rect_tuple = (left, top, width, height)
-        if rect_tuple == self.last_reserved_rect and self.appbar_registered:
+        if not force and rect_tuple == self.last_reserved_rect and self.appbar_registered:
             return left, top
-        abd = APPBARDATA(cbSize=ctypes.sizeof(APPBARDATA), hWnd=self.hwnd, uEdge=ABE_TOP)
+        if force and self.appbar_registered:
+            shell32.SHAppBarMessage(ABM_REMOVE, ctypes.byref(APPBARDATA(cbSize=ctypes.sizeof(APPBARDATA), hWnd=self.hwnd)))
+            self.appbar_registered = False
+        abd = APPBARDATA(
+            cbSize=ctypes.sizeof(APPBARDATA),
+            hWnd=self.hwnd,
+            uCallbackMessage=WM_APPBAR_CALLBACK,
+            uEdge=ABE_TOP,
+        )
         if not self.appbar_registered:
             shell32.SHAppBarMessage(ABM_NEW, ctypes.byref(abd))
             self.appbar_registered = True
@@ -1848,9 +2326,27 @@ class PureWin32AppBar:
         abd.rc.bottom = abd.rc.top + height
         shell32.SHAppBarMessage(ABM_SETPOS, ctypes.byref(abd))
         self.last_reserved_rect = rect_tuple
+        _ACTIVE_BAR_GUARD["left"] = int(abd.rc.left)
+        _ACTIVE_BAR_GUARD["top"] = int(abd.rc.top)
+        _ACTIVE_BAR_GUARD["right"] = int(abd.rc.right)
+        _ACTIVE_BAR_GUARD["bottom"] = int(abd.rc.bottom)
         return abd.rc.left, abd.rc.top
 
+    def verify_work_area(self) -> bool:
+        """Detect if Windows dropped our top AppBar reservation (e.g. desktop switch / wake) and re-claim it."""
+        if not self.appbar_registered or not self.last_reserved_rect:
+            return False
+        left, top, width, height = self.last_reserved_rect
+        hmon = user32.MonitorFromPoint(POINT(left + 10, top + 10), 2)
+        mi = MONITORINFO(cbSize=ctypes.sizeof(MONITORINFO))
+        if hmon and user32.GetMonitorInfoW(hmon, ctypes.byref(mi)):
+            if mi.rcWork.top < top + height:
+                self.reserve_space(left, top, width, height, force=True)
+                return True
+        return False
+
     def release_space(self) -> None:
+        _ACTIVE_BAR_GUARD["bottom"] = 0
         if self.appbar_registered:
             shell32.SHAppBarMessage(ABM_REMOVE, ctypes.byref(APPBARDATA(cbSize=ctypes.sizeof(APPBARDATA), hWnd=self.hwnd)))
             self.appbar_registered = False
@@ -1862,6 +2358,8 @@ class PureWin32AppBar:
 
     def render_frame(self, pil_rgba_img: Image.Image, left: int, top: int, opacity: float) -> None:
         w, h = pil_rgba_img.size
+        if not user32.IsWindowVisible(self.hwnd):
+            user32.ShowWindow(self.hwnd, 4)
         final_left, final_top = self.reserve_space(left, top, w, h)
 
         r, g, b, a = pil_rgba_img.split()
@@ -1874,10 +2372,7 @@ class PureWin32AppBar:
         _, _, mem_dc, _, _, bits_ptr = self._ensure_dib(w, h)
         ctypes.memmove(bits_ptr, bgra_premul, len(bgra_premul))
 
-        if not user32.IsWindowVisible(self.hwnd):
-            user32.ShowWindow(self.hwnd, 4)
-            user32.SetWindowPos(self.hwnd, HWND_TOPMOST, final_left, final_top, w, h, SWP_NOACTIVATE)
-
+        user32.SetWindowPos(self.hwnd, HWND_TOPMOST, final_left, final_top, w, h, SWP_NOACTIVATE)
         screen_dc = user32.GetDC(0)
         user32.UpdateLayeredWindow(
             self.hwnd, screen_dc, ctypes.byref(POINT(final_left, final_top)), ctypes.byref(SIZE(w, h)),
@@ -1938,6 +2433,10 @@ class StudioRequestHandler(BaseHTTPRequestHandler):
             save_config_silent(data)
             if hasattr(self.server, "on_config_saved"):
                 self.server.on_config_saved()
+        elif self.path == "/api/magnetize_all":
+            app = getattr(self.server, "app", None)
+            if app is not None:
+                app._post_ui(lambda: app.snap.magnetize_all_windows(force_rearrange=True))
         elif self.path == "/api/capture":
             app = getattr(self.server, "app", None)
             if app is not None:
@@ -1991,11 +2490,13 @@ class LehaVortexSuite:
         self._capture_suspend_until = 0.0
         self.wtop = WindowTopProManager(self.root, lambda: self.config)
         self.snap = SnapGridManager(self.root, lambda: self.config)
+        self._last_workarea_check = 0
         self.appbar = PureWin32AppBar(
             on_left_click=self._handle_bar_click,
             on_right_click=self._handle_bar_right_click,
             on_hover=self._handle_bar_hover,
             on_leave=self._handle_bar_leave,
+            on_pos_changed=self._handle_bar_pos_changed,
         )
 
         self.start_local_studio_server()
@@ -2030,6 +2531,14 @@ class LehaVortexSuite:
 
     def _handle_bar_right_click(self, x_root: int, y_root: int) -> None:
         self._post_ui(lambda: self.show_native_win32_menu(x_root, y_root))
+
+    def _handle_bar_pos_changed(self) -> None:
+        def _reclaim() -> None:
+            if not self.manual_hidden and self.config.get("modules", {}).get("desktop_bar", True):
+                self.appbar.last_reserved_rect = None
+                self.force_redraw = True
+                self.snap.enforce_bar_clearance()
+        self._post_ui(_reclaim)
 
     # --- AppBar actions (main thread, via the UI queue) -----------------
     def _cancel_hover_clear(self) -> None:
@@ -2094,6 +2603,7 @@ class LehaVortexSuite:
             return
         try:
             user32.AppendMenuW(hmenu, 0x0000, 1001, "Open LEHA Vortex Studio (Ctrl+Alt+V)")
+            user32.AppendMenuW(hmenu, 0x0000, 1004, "Magnetize All Windows Now")
             user32.AppendMenuW(hmenu, 0x0000, 1002, "Hide Bar (Ctrl+Alt+H)")
             user32.AppendMenuW(hmenu, 0x0800, 0, None)
             user32.AppendMenuW(hmenu, 0x0000, 1003, "Exit LEHA Vortex Suite")
@@ -2106,6 +2616,8 @@ class LehaVortexSuite:
                 self.open_settings_popup()
             elif cmd == 1002:
                 self.toggle_visibility()
+            elif cmd == 1004:
+                self.snap.magnetize_all_windows(force_rearrange=True)
             elif cmd == 1003:
                 self.quit_app()
         finally:
@@ -2535,6 +3047,10 @@ class LehaVortexSuite:
             return
 
         now_ms = int(kernel32.GetTickCount64())
+        if now_ms - self._last_workarea_check >= 450:
+            self._last_workarea_check = now_ms
+            if self.appbar.verify_work_area():
+                self.snap.enforce_bar_clearance()
         is_hovering = self.hover_x is not None or self.is_animating
         if not is_hovering or (now_ms - self._last_sys_check >= 45):
             self._last_sys_check = now_ms
