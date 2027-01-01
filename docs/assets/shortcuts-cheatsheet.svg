@@ -49,26 +49,26 @@
     <g transform="translate(36, 188)">
       <rect x="0" y="0" width="388" height="86" rx="12" fill="#131b2e" stroke="#243047"/>
       <rect x="16" y="16" width="144" height="28" rx="7" fill="url(#keyBg)" stroke="#34d399" stroke-width="1.2"/>
-      <text x="88" y="34" fill="#34d399" font-family="Consolas, monospace" font-size="12" font-weight="700" text-anchor="middle">Alt+Shift+↑ / ↓</text>
+      <text x="88" y="34" fill="#34d399" font-family="Consolas, monospace" font-size="12" font-weight="700" text-anchor="middle">Alt+Shift+↑↓</text>
       <text x="174" y="35" fill="#f8fafc" font-size="13.5" font-weight="700">Window Opacity</text>
       <text x="16" y="66" fill="#94a3b8" font-size="11.5">Adjust active window transparency live from 10% to 100%</text>
     </g>
 
-    <!-- Quick Shell -->
+    <!-- Fluent Tray & Bar Menu -->
     <g transform="translate(446, 188)">
       <rect x="0" y="0" width="388" height="86" rx="12" fill="#131b2e" stroke="#243047"/>
-      <rect x="16" y="16" width="92" height="28" rx="7" fill="url(#keyBg)" stroke="#f472b6" stroke-width="1.2"/>
-      <text x="62" y="34" fill="#f472b6" font-family="Consolas, monospace" font-size="12.5" font-weight="700" text-anchor="middle">F9 / F10</text>
-      <text x="122" y="35" fill="#f8fafc" font-size="13.5" font-weight="700">Quick Shell (User / Admin)</text>
-      <text x="16" y="66" fill="#94a3b8" font-size="11.5">Opens Windows Terminal / PowerShell in hovered Explorer dir</text>
+      <rect x="16" y="16" width="110" height="28" rx="7" fill="url(#keyBg)" stroke="#f472b6" stroke-width="1.2"/>
+      <text x="71" y="34" fill="#f472b6" font-family="Consolas, monospace" font-size="12" font-weight="700" text-anchor="middle">Right-Click</text>
+      <text x="138" y="35" fill="#f8fafc" font-size="13.5" font-weight="700">Fluent Tray &amp; Bar Menu</text>
+      <text x="16" y="66" fill="#94a3b8" font-size="11.5">Magnetize windows, check updates, toggle bar or exit cleanly</text>
     </g>
 
     <!-- Studio & Bar -->
     <g transform="translate(856, 188)">
       <rect x="0" y="0" width="388" height="86" rx="12" fill="#131b2e" stroke="#243047"/>
       <rect x="16" y="16" width="166" height="28" rx="7" fill="url(#keyBg)" stroke="#38bdf8" stroke-width="1.2"/>
-      <text x="99" y="34" fill="#38bdf8" font-family="Consolas, monospace" font-size="11.5" font-weight="700" text-anchor="middle">Ctrl+Alt+V / Ctrl+Alt+H</text>
-      <text x="194" y="35" fill="#f8fafc" font-size="13.5" font-weight="700">Studio / Hide Bar</text>
+      <text x="99" y="34" fill="#38bdf8" font-family="Consolas, monospace" font-size="11.5" font-weight="700" text-anchor="middle">Ctrl+Alt+V · Ctrl+Alt+H</text>
+      <text x="194" y="35" fill="#f8fafc" font-size="13.5" font-weight="700">Studio · Hide Bar</text>
       <text x="16" y="66" fill="#94a3b8" font-size="11.5">Open LEHA Vortex Studio UI or toggle Desktop Bar PRO</text>
     </g>
   </g>

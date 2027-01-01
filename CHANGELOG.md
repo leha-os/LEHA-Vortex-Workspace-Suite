@@ -4,55 +4,62 @@ All notable changes to **LEHA Vortex Workspace Suite** are documented in this fi
 
 ---
 
-## [v1.3.16] — 2026-12-31
-
-### Added
-- **Master-Class Studio UI Redesign:** Rebuilt `studio_ui.html` with a centered responsive workspace layout, crisp vector navigation icons, live 120FPS engine status badge, 3×2 interactive hotkey grid, visual preset swatch cards, individual labeled toggles, tactile `<kbd>` badges, save toast notifications, and zero `"/"` separator clutter.
-
-### Fixed
-- **Maximized Window Shrink Bug:** Removed the background 450ms auto-magnetize loop that could un-maximize windows into the middle zone; Universal Magnet Mode now strictly respects maximized windows (`IsZoomed`) while still capturing Electron, Chromium, UWP, and custom-titlebar windows on drag, on fresh launch, and via **Magnetize Now**.
-- **Top-Bar Clearance Tolerance:** Tightened `enforce_bar_clearance()` to avoid falsely restoring properly maximized windows due to 1–3px DWM hairline offsets.
-- **Documentation Privacy & Accuracy:** Replaced personal desktop names in `docs/assets/hero-banner.svg` with clean generic example labels and corrected the Studio sidebar license label to Apache License 2.0.
-
----
-
-## [v1.3.15] — 2026-12-31
-
-### Added
-- **Universal Magnet Mode (`No App Escapes`):** Enabled by default in *Studio → FancyZones* with a one-click **Magnetize Now** button and a **Magnetize All Windows Now** item in the Desktop Bar right-click menu. Automatically captures eligible windows into active zones and auto-arranges open windows when switching layouts (`Alt+1`–`Alt+6`).
-- **Dual-Engine Drag Detection:** Combines Win32 `GUI_INMOVESIZE` with custom-titlebar coordinate tracking so Chromium, Electron, frameless, UWP, and tab-tearoff windows reliably trigger the FancyZones overlay and snap without bouncing back.
-- **Top-Bar Clearance Enforcer & Work-Area Watchdog:** Proper `ABN_POSCHANGED` / `TaskbarCreated` AppBar callbacks, periodic `rcWork.top` verification, and active clearance enforcement prevent browsers and frameless windows from slipping underneath Desktop Bar PRO.
-- **Repository Hygiene & Visual Documentation:** Added `.gitignore`, removed tracked `__pycache__`, and added vector showcase graphics (`docs/assets/*.svg`) + full `CHANGELOG.md`.
-
-### Fixed
-- Fixed frameless windows being misclassified as resize sessions when dragged near the top edge (`HTTOP`).
-- Fixed maximized Chromium/Electron apps ignoring AppBar work-area bounds after virtual desktop switches.
-
----
-
-## [v1.3.14] — 2026-12-30
+## [v1.3.18] — 01/01/2027
 
 ### Removed
-- Removed all Screenshot (`Alt+F6`–`Alt+F9`) and Batch Paste (`Alt+F10`) features, worker threads, and Studio UI cards for a leaner, faster workspace-only engine.
-
----
-
-## [v1.3.13] — 2026-12-20
-
-### Added
-- **WindowTop Pro Border Toggle:** Added **Show Pin Border (`Alt+T`)** switch in *Studio → WindowTop/Tools* to keep pinned windows Always-On-Top without drawing a border frame.
+- **Quick Shell Launcher (`F9`/`F10`):** Completely removed the legacy PowerShell/Terminal launcher (`_explorer_window_folder`, `get_explorer_target_folder`, `launch_powershell`), its global `F9`/`F10` keyboard hooks, Studio UI cards, and config keys (`quick_shell`, `shell_use_wt`). `F9` and `F10` are now completely free for Windows, other apps, or custom FancyZones layout slots.
 
 ### Changed
-- **FancyZones Default Hotkeys:** Changed default layout slot shortcuts from `F1–F6` to `Alt+1–Alt+6` with automatic one-time migration and updated Reset button.
-
-### Fixed
-- **Desktop Bar PRO (Last Pill Hover Fix):** Dynamically fits pill spacing and width within the monitor bar so the rightmost desktop pill never clips or fails to highlight when many virtual desktops are open.
+- **Codebase Cleanup & Dead-Code Removal:** Removed unused Win32 ctypes bindings (`CreatePopupMenu`, `AppendMenuW`, `TrackPopupMenu`, `DestroyMenu`, `SendMessageW`, `SetForegroundWindow`, `ShellExecuteW`), unused Win32 constants, unused imports, and unused fields (`_last_vacuum_scan`), and centralized legacy config cleanup in `vortex_core.sanitize_legacy_config()`.
 
 ---
 
-## [v1.3.12] & Earlier Highlights
-- **v1.2.5:** Time-and-confirmation optimistic active pill locking for zero-flash desktop switching.
-- **v1.2.3:** Direct virtual desktop switching via `IVirtualDesktopManagerInternal.SwitchDesktop`.
-- **v1.2.2:** Root-cause elimination of Tk/Tcl `0xc0000409` fatal exits by marshaling all native AppBar `WNDPROC` events through `_ui_queue`.
-- **v1.2.1:** Windows 11 24H2 `ImmersiveShell` service-provider activation for `IVirtualDesktopManager`.
-- **v1.1.5:** Strict 64-bit Win32 `ctypes` signature completion (`HMONITOR`, `HDC`, `HGDIOBJ`, `HWND`, `GetModuleHandleW`).
+## [v1.3.17] — 01/01/2027
+
+### Fixed
+- **WindowTop Pin Border Leaking Over Other Apps:** Replaced blind `HWND_TOPMOST` border re-raising with exact Win32 Z-order anchoring (`GW_HWNDPREV`), virtual desktop verification (`IVirtualDesktopManager.IsWindowOnCurrentVirtualDesktop`), active `WS_EX_TOPMOST` verification, zero-alpha layered checks, and occlusion hiding so pin borders never float on top of VS Code or other unrelated windows.
+
+### Added
+- **Custom Modern Fluent System Tray & Bar Popup Menu:** Replaced the legacy grey Win32 context menu with a Windows 11 Fluent-inspired Dark/Light popup menu attached to both the native System Tray icon and Desktop Bar PRO, featuring crisp icons, hover states, dividers, and bilingual `EN/VI` labels with zero spaces around `/`.
+- **Built-In Update Checker & Bilingual Update Popup:** Automatically checks GitHub Releases (or a configured public `update.json`) 5 seconds after launch and every 24 hours without blocking startup, with `Update now/Cập nhật ngay` (including SHA256 verification before install), `Later/Để sau`, and `Skip this version/Bỏ qua phiên bản này`.
+- **Bilingual `EN/VI` UI, About Screen & Settings Backup:** Added default `Bilingual/Song ngữ` (`EN/VI`) mode alongside `English` and `Tiếng Việt`, an `About/Giới thiệu` tab with update controls, `%APPDATA%` user settings persistence across updates, and JSON Export/Import backup tools.
+- **One-Click Release & Automated CI/CD:** Added `RELEASE_ONE_CLICK.ps1`, upgraded `.github/workflows/build-release.yml` to produce verified Setup EXE, Portable ZIP, Source ZIP, and `SHA256SUMS.txt`, and added `tests/test_core.py` unit tests.
+
+---
+
+## [v1.3.16] — 31/12/2026
+
+### Added
+- **Flagship Studio UI Redesign:** Rebuilt `studio_ui.html` with centered container proportions, vector sidebar icons, 3×2 hotkey grid, visual color preset swatches, live slider fills, and save toast notifications.
+
+### Fixed
+- **Maximized Window Shrink Bug:** Protected maximized windows (`IsZoomed`) from background auto-magnetization while keeping Dual-Engine drag capture for Electron, Chromium, UWP, and custom-titlebar apps.
+- **Generic Documentation Visuals:** Replaced personal workspace labels in `docs/assets/hero-banner.svg` with clean generic example names.
+
+---
+
+## [v1.3.15] — 31/12/2026
+
+### Added
+- **Desktop Bar PRO Zero-Overlap Guard:** Added `ABN_POSCHANGED` and `TaskbarCreated` AppBar callbacks, a 450ms work-area watchdog, and Top-Bar Clearance Enforcer.
+- **Universal Magnet Mode & Dual-Engine Drag Detection:** Added custom-titlebar drag tracking, top-edge `HTTOP` reclassification, and post-drop anti-bounceback locking.
+
+---
+
+## [v1.3.14] — 30/12/2026
+
+### Removed
+- Removed Screenshot (`Alt+F6`–`Alt+F9`) and Batch Paste (`Alt+F10`) features for a leaner workspace engine.
+
+---
+
+## [v1.3.13] — 20/12/2026
+
+### Added
+- Added **Show Pin Border (`Alt+T`)** toggle in WindowTop Pro.
+
+### Changed
+- Changed default FancyZones hotkeys from `F1`–`F6` to `Alt+1`–`Alt+6`.
+
+### Fixed
+- Fixed Desktop Bar PRO rightmost pill clipping or losing hover highlight when many virtual desktops are open.

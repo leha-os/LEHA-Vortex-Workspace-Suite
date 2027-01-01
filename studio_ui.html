@@ -336,8 +336,8 @@
     <div class="brand-meta">
       <h1>LEHA Vortex</h1>
       <div class="brand-sub">
-        <span class="ver-pill">v1.3.16</span>
-        <span class="brand-author">by Le Ha</span>
+        <span class="ver-pill">v1.3.18</span>
+        <span class="brand-author">by LEHA</span>
       </div>
     </div>
   </div>
@@ -361,7 +361,12 @@
 
   <div class="nav-btn" id="nav-bar" onclick="goTab('bar',this)">
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="4" width="20" height="6" rx="2"/><line x1="6" y1="7" x2="9" y2="7"/><line x1="12" y1="7" x2="18" y2="7"/><rect x="2" y="14" width="20" height="6" rx="2" opacity="0.35"/></svg>
-    <span class="nav-lbl" data-i18n="nav_bar">Desktop Bar</span>
+    <span class="nav-lbl" data-i18n="nav_bar">Desktop Bar/Thanh Desktop</span>
+  </div>
+
+  <div class="nav-btn" id="nav-about" onclick="goTab('about',this)">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/></svg>
+    <span class="nav-lbl" data-i18n="nav_about">About/Giới thiệu</span>
   </div>
 
   <div class="sidebar-footer">
@@ -381,8 +386,9 @@
     </div>
     <div class="top-actions">
       <div class="seg" id="seg-lang">
-        <div class="seg-item" data-v="vi" onclick="setLang('vi')">VI</div>
+        <div class="seg-item" data-v="bilingual" onclick="setLang('bilingual')">EN/VI</div>
         <div class="seg-item" data-v="en" onclick="setLang('en')">EN</div>
+        <div class="seg-item" data-v="vi" onclick="setLang('vi')">VI</div>
       </div>
       <div class="seg" id="seg-theme">
         <div class="seg-item" data-v="dark" onclick="setTheme('dark')" data-i18n="th_dark">Dark</div>
@@ -444,16 +450,6 @@
               </div>
             </div>
 
-            <div class="row">
-              <div class="row-main">
-                <div class="row-ico purple"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="4 17 10 11 4 5"/><line x1="12" y1="19" x2="20" y2="19"/></svg></div>
-                <div><div class="row-title" data-i18n="m_sh">Quick Shell Launcher</div><div class="row-desc" data-i18n="d_sh">Open Windows Terminal or PowerShell in the active or hovered Explorer folder</div></div>
-              </div>
-              <div class="row-ctrl">
-                <div class="kbd-group"><span class="kbd">F9</span><span class="kbd">F10</span></div>
-                <div class="ios-sw" id="sw-mod-quick_shell" onclick="togMod('quick_shell')"></div>
-              </div>
-            </div>
           </div>
         </div>
       </section>
@@ -536,7 +532,7 @@
         </div>
       </section>
 
-      <!-- WINDOWTOP & SHELL PAGE -->
+      <!-- WINDOWTOP PAGE -->
       <section id="page-tools" class="page">
         <div class="card">
           <div class="card-top">
@@ -553,18 +549,6 @@
           </div>
         </div>
 
-        <div class="card">
-          <div class="card-top">
-            <div>
-              <div class="card-hdr" data-i18n="sec_shell">Quick Shell Launcher</div>
-              <div class="card-sub" data-i18n="sub_shell">Launch terminal instantly at the active or hovered File Explorer path</div>
-            </div>
-            <div class="kbd-group"><span class="kbd accent">F9</span><span class="kbd">F10 Admin</span></div>
-          </div>
-          <div class="row-list">
-            <div class="row"><div><div class="row-title" data-i18n="l_wt">Prefer Windows Terminal (wt.exe)</div><div class="row-desc" data-i18n="d_wt">Falls back to classic PowerShell automatically if Windows Terminal is not installed</div></div><div class="ios-sw" id="sw-shell_use_wt" onclick="togOpt('shell_use_wt')"></div></div>
-          </div>
-        </div>
       </section>
 
       <!-- DESKTOP BAR PAGE -->
@@ -629,6 +613,65 @@
           <div id="dyn-colors"></div>
         </div>
       </section>
+
+      <!-- ABOUT & UPDATES PAGE -->
+      <section id="page-about" class="page">
+        <div class="card">
+          <div class="card-top">
+            <div class="row-main">
+              <div class="app-icon"><span></span></div>
+              <div>
+                <div class="row-title" style="font-size:16px">LEHA Vortex Workspace Suite</div>
+                <div class="row-desc">v1.3.18 · by LEHA · Copyright © 2026 Le Ha · Apache License 2.0</div>
+              </div>
+            </div>
+            <div class="row-ctrl">
+              <button class="btn-sub" onclick="openExternal('https://github.com/leha-os/LEHA-Vortex-Workspace-Suite/releases/latest')" data-i18n="b_rel">Releases/Phiên bản</button>
+              <button class="btn-sub" onclick="openExternal('https://github.com/leha-os/LEHA-Vortex-Workspace-Suite/issues')" data-i18n="b_issue">Report Issue/Báo lỗi</button>
+            </div>
+          </div>
+          <div class="row-list">
+            <div class="row">
+              <div><div class="row-title" data-i18n="u_auto">Auto-check for updates/Tự động kiểm tra cập nhật</div><div class="row-desc" data-i18n="u_auto_d">Check GitHub Releases silently 5s after startup and every 24 hours</div></div>
+              <div class="ios-sw" id="sw-auto_check_updates" onclick="togOpt('auto_check_updates')"></div>
+            </div>
+            <div class="row">
+              <div>
+                <div class="row-title" data-i18n="u_cur">Current Version/Phiên bản hiện tại</div>
+                <div class="row-desc"><span id="lbl-cur-ver" style="font-weight:700;color:var(--accent-2)">v1.3.18</span> · <span data-i18n="u_last">Last checked/Kiểm tra lần cuối</span>: <span id="lbl-last-chk">—</span></div>
+              </div>
+              <div class="row-ctrl">
+                <button class="btn-act" id="btn-check-upd" onclick="checkUpdatesNow()" data-i18n="u_btn">Check for updates/Kiểm tra cập nhật</button>
+              </div>
+            </div>
+            <div class="row" id="row-upd-status" style="display:none">
+              <div class="row-desc" id="lbl-upd-status" style="color:var(--accent-2);font-weight:600"></div>
+            </div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-top">
+            <div>
+              <div class="card-hdr" data-i18n="sec_backup">Settings Backup/Sao lưu cài đặt</div>
+              <div class="card-sub" data-i18n="sub_backup">Settings are stored in AppData and preserved across updates and reinstalls</div>
+            </div>
+          </div>
+          <div class="row-list">
+            <div class="row">
+              <div><div class="row-title" data-i18n="bk_exp">Export Settings/Xuất cài đặt</div><div class="row-desc" data-i18n="bk_exp_d">Save layouts, hotkeys, and Desktop Bar colors to a JSON file</div></div>
+              <button class="btn-sub" onclick="exportBackup()" data-i18n="bk_exp_b">Export JSON/Xuất JSON</button>
+            </div>
+            <div class="row">
+              <div><div class="row-title" data-i18n="bk_imp">Restore Settings/Khôi phục cài đặt</div><div class="row-desc" data-i18n="bk_imp_d">Import a previously exported JSON backup file</div></div>
+              <div class="row-ctrl">
+                <input type="file" id="inp-import-cfg" accept=".json,application/json" style="display:none" onchange="importBackup(this)">
+                <button class="btn-sub" onclick="document.getElementById('inp-import-cfg').click()" data-i18n="bk_imp_b">Import JSON/Nhập JSON</button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
     </div>
   </div>
 </main>
@@ -638,18 +681,18 @@
 <script>
   const L={
     en:{
-      nav_group:"Workspace",nav_overview:"Overview",nav_snap:"FancyZones",nav_tools:"WindowTop",nav_bar:"Desktop Bar",
+      nav_group:"Workspace",nav_overview:"Overview",nav_snap:"FancyZones",nav_tools:"WindowTop",nav_bar:"Desktop Bar",nav_about:"About",
       sub_overview:"Manage core workspace modules and global shortcuts",
       sub_snap:"Configure 6 layout slots, magnetic snapping, and per-desktop zones",
-      sub_tools:"Control Always-On-Top pin borders, ghost transparency, and Quick Shell",
+      sub_tools:"Control Always-On-Top pin borders, live opacity, and ghost transparency",
       sub_bar:"Customize Desktop Bar PRO appearance, spacing, and color themes",
+      sub_about:"Version details, GitHub update checker, and settings backup",
       engine_active:"Engine Active · 120FPS",
       sec_mod:"Core Modules & Hotkeys",sub_mod:"Enable or disable native Win32 engines independently",
       m_auto:"Launch at Windows Startup",d_auto:"Start background engine automatically upon sign-in",
       m_bar:"Desktop Bar PRO",d_bar:"120FPS top-docked virtual desktop switcher with zero-overlap guard",
       m_snap:"FancyZones (6 Layout Slots)",d_snap:"Magnetic per-desktop window zoning with sticky-edge resize",
       m_wtop:"WindowTop Pro",d_wtop:"Always-on-top pin border, live opacity, and ghost click-through",
-      m_sh:"Quick Shell Launcher",d_sh:"Open Windows Terminal or PowerShell in the active or hovered Explorer folder",
       sec_hotkeys:"Layout Slot Hotkeys",d_hotkeys:"Click a slot and press a shortcut. Bare letters, digits, and Space are disabled.",b_reset_keys:"Reset Defaults",slot_lbl:"Slot",
       sec_scfg:"Snapping & Magnetic Behavior",sub_scfg:"Fine-tune drag overlay, coupled edge resize, and universal capture",
       l_ov:"Show Zone Overlay on Window Drag",l_cp:"Coupled Neighbor Resize (Sticky Edge)",d_cp:"Dragging a window border smoothly resizes adjacent snapped windows",
@@ -660,8 +703,6 @@
       sec_wt:"WindowTop Pro",sub_wt:"Pin windows on top, customize border highlight, and tune ghost transparency",
       l_pb:"Show Pin Border (Alt+T)",d_pb:"Disable to keep pinned windows always on top without drawing a border frame",
       l_pc:"Pin Border Color",l_pw:"Pin Border Thickness",l_go:"Ghost Click-Through Opacity (Alt+G)",d_go:"Clicks pass through the translucent topmost window to applications underneath",
-      sec_shell:"Quick Shell Launcher",sub_shell:"Launch terminal instantly at the active or hovered File Explorer path",
-      l_wt:"Prefer Windows Terminal (wt.exe)",d_wt:"Falls back to classic PowerShell automatically if Windows Terminal is not installed",
       sec_pr:"Color Presets",sub_pr:"One-click curated palettes for Desktop Bar PRO",
       sec_bd:"Dimensions & Typography",l_bh:"Bar Height (min 18px)",l_fs:"Font Size",l_fw:"Font Weight",l_fi:"Italic Style",
       l_al:"Bar Alignment",l_ps:"Pill Width",l_pg:"Pill Spacing",l_pr:"Corner Radius",l_po:"Pill Opacity",
@@ -673,21 +714,26 @@
       v_compact:"Compact",v_normal:"Normal",v_wide:"Wide",v_multi:"Per Desktop",v_mono:"Unified",
       l_ac:"Active Pill Colors",c_fill:"Fill",c_text:"Text",c_glow:"Glow",
       h_vsplit:"Click inside a zone to split vertically",h_hsplit:"Click inside a zone to split horizontally",h_draw:"Drag anywhere on the canvas to draw a zone",h_del:"Click any zone to remove it",
-      th_dark:"Dark",th_light:"Light",a_zone:"Create at least 1 zone.",toast_saved:"Settings saved",toast_mag:"Magnetized open windows"
+      th_dark:"Dark",th_light:"Light",a_zone:"Create at least 1 zone.",toast_saved:"Settings saved",toast_mag:"Magnetized open windows",
+      b_rel:"Latest Release",b_issue:"Report Issue",u_auto:"Auto-check for updates",u_auto_d:"Check GitHub Releases silently 5s after startup and every 24 hours",
+      u_cur:"Current Version",u_last:"Last checked",u_btn:"Check for updates",u_checking:"Checking...",u_uptodate:"You are on the latest version.",u_avail:"Update available",u_err:"Unable to check updates (offline or private repo).",
+      sec_backup:"Settings Backup & Restore",sub_backup:"User settings are stored in AppData and preserved across updates",
+      bk_exp:"Export Backup",bk_exp_d:"Save all layouts, hotkeys, and colors to a JSON file",bk_exp_b:"Export JSON",
+      bk_imp:"Restore Backup",bk_imp_d:"Import settings from a JSON backup file",bk_imp_b:"Import JSON",toast_imp:"Backup restored"
     },
     vi:{
-      nav_group:"Không gian làm việc",nav_overview:"Tổng quan",nav_snap:"Chia vùng",nav_tools:"WindowTop",nav_bar:"Thanh Desktop",
+      nav_group:"Không gian làm việc",nav_overview:"Tổng quan",nav_snap:"Chia vùng",nav_tools:"Ghim cửa sổ",nav_bar:"Thanh Desktop",nav_about:"Giới thiệu",
       sub_overview:"Quản lý các mô-đun cốt lõi và phím tắt toàn hệ thống",
       sub_snap:"Thiết lập 6 bố cục chia vùng, bắt dính từ tính và bố cục theo từng Desktop",
-      sub_tools:"Tùy chỉnh viền ghim cửa sổ, độ mờ xuyên chuột và mở Terminal nhanh",
+      sub_tools:"Tùy chỉnh viền ghim cửa sổ, độ mờ trực tiếp và chế độ xuyên chuột",
       sub_bar:"Tùy biến giao diện, kích thước và bảng màu cho Desktop Bar PRO",
+      sub_about:"Thông tin phiên bản, kiểm tra cập nhật GitHub và sao lưu cài đặt",
       engine_active:"Đang hoạt động · 120FPS",
       sec_mod:"Mô-đun cốt lõi & Phím tắt",sub_mod:"Bật hoặc tắt độc lập từng động cơ Win32",
       m_auto:"Khởi động cùng Windows",d_auto:"Tự động chạy ngầm ngay khi đăng nhập máy tính",
       m_bar:"Desktop Bar PRO",d_bar:"Thanh điều hướng Virtual Desktop 120FPS cố định cạnh trên, chống đè cửa sổ",
       m_snap:"Chia vùng màn hình (6 ô bố cục)",d_snap:"Bắt dính cửa sổ theo từng Desktop kèm co giãn đồng bộ cạnh kề",
       m_wtop:"WindowTop Pro",d_wtop:"Ghim luôn nổi trên cùng, chỉnh độ mờ trực tiếp và xuyên chuột ghost",
-      m_sh:"Quick Shell Launcher",d_sh:"Mở Windows Terminal hoặc PowerShell tại đúng thư mục Explorer đang mở",
       sec_hotkeys:"Phím tắt cho 6 ô bố cục",d_hotkeys:"Bấm vào một ô rồi nhấn tổ hợp phím. Không nhận chữ cái, số hoặc Space bấm trần.",b_reset_keys:"Đặt lại mặc định",slot_lbl:"Ô bố cục",
       sec_scfg:"Bắt dính & Co giãn đồng bộ",sub_scfg:"Tinh chỉnh lưới vùng khi kéo, co giãn cạnh kề và chế độ hút ứng dụng",
       l_ov:"Hiện lưới vùng khi kéo cửa sổ",l_cp:"Co giãn đồng bộ cửa sổ kề bên (Sticky Edge)",d_cp:"Kéo mép một cửa sổ sẽ tự đẩy và kéo các cửa sổ dính liền bên cạnh",
@@ -698,8 +744,6 @@
       sec_wt:"WindowTop Pro",sub_wt:"Ghim cửa sổ luôn nổi, tùy biến khung viền và chế độ xuyên chuột",
       l_pb:"Hiển thị viền khi ghim (Alt+T)",d_pb:"Tắt để ghim cửa sổ luôn nổi trên cùng mà không hiện khung viền",
       l_pc:"Màu viền ghim",l_pw:"Độ dày viền ghim",l_go:"Độ mờ xuyên chuột (Alt+G)",d_go:"Làm mờ cửa sổ nổi và cho phép bấm chuột xuyên xuống ứng dụng bên dưới",
-      sec_shell:"Quick Shell Launcher",sub_shell:"Mở Terminal ngay tại thư mục File Explorer đang chọn hoặc trỏ chuột",
-      l_wt:"Ưu tiên Windows Terminal (wt.exe)",d_wt:"Tự chuyển sang PowerShell truyền thống nếu máy chưa cài Windows Terminal",
       sec_pr:"Mẫu phối màu nhanh",sub_pr:"Áp dụng nhanh các bảng màu thiết kế sẵn cho Desktop Bar PRO",
       sec_bd:"Kích thước & Kiểu chữ",l_bh:"Chiều cao thanh bar (tối thiểu 18px)",l_fs:"Kích thước chữ",l_fw:"Độ đậm chữ",l_fi:"Chữ in nghiêng",
       l_al:"Căn lề thanh bar",l_ps:"Độ rộng viên",l_pg:"Khoảng cách viên",l_pr:"Bo tròn góc",l_po:"Độ đậm viên",
@@ -711,12 +755,25 @@
       v_compact:"Gọn",v_normal:"Vừa",v_wide:"Rộng",v_multi:"Theo từng Desktop",v_mono:"Đồng nhất",
       l_ac:"Màu viên đang chọn",c_fill:"Nền",c_text:"Chữ",c_glow:"Viền sáng",
       h_vsplit:"Bấm vào trong một ô để cắt dọc",h_hsplit:"Bấm vào trong một ô để cắt ngang",h_draw:"Kéo chuột trên khung để vẽ ô mới",h_del:"Bấm vào ô bất kỳ để xóa",
-      th_dark:"Tối",th_light:"Sáng",a_zone:"Cần ít nhất 1 ô.",toast_saved:"Đã lưu thiết lập",toast_mag:"Đã hút các cửa sổ vào vùng"
+      th_dark:"Tối",th_light:"Sáng",a_zone:"Cần ít nhất 1 ô.",toast_saved:"Đã lưu thiết lập",toast_mag:"Đã hút các cửa sổ vào vùng",
+      b_rel:"Bản phát hành",b_issue:"Báo lỗi",u_auto:"Tự động kiểm tra cập nhật",u_auto_d:"Tự kiểm tra GitHub Releases sau 5 giây khởi động và mỗi 24 giờ",
+      u_cur:"Phiên bản hiện tại",u_last:"Kiểm tra lần cuối",u_btn:"Kiểm tra cập nhật",u_checking:"Đang kiểm tra...",u_uptodate:"Bạn đang dùng phiên bản mới nhất.",u_avail:"Có bản cập nhật mới",u_err:"Không thể kiểm tra cập nhật (ngoại tuyến hoặc repo riêng tư).",
+      sec_backup:"Sao lưu & Khôi phục",sub_backup:"Cài đặt được lưu trong AppData và giữ nguyên khi cập nhật",
+      bk_exp:"Xuất sao lưu",bk_exp_d:"Lưu toàn bộ bố cục, phím tắt và màu sắc ra file JSON",bk_exp_b:"Xuất JSON",
+      bk_imp:"Khôi phục sao lưu",bk_imp_d:"Nhập lại cài đặt từ file sao lưu JSON",bk_imp_b:"Nhập JSON",toast_imp:"Đã khôi phục sao lưu"
     }
   };
   let cfg={},desktops=[],monitors=[],zones=[],tool='vsplit',curTab='overview';
   let dirtySlots={},stopCapture=null,toastTimer=null;
-  const tr=k=>L[cfg.studio_lang==='vi'?'vi':'en'][k];
+  const BI_SHORT=new Set(['nav_group','nav_overview','nav_snap','nav_tools','nav_bar','nav_about','th_dark','th_light','b_reset_keys','b_mag_now','b_cl','b_fl','b_cr','b_sv','b_rel','b_issue','u_auto','u_cur','u_last','u_btn','bk_exp','bk_exp_b','bk_imp','bk_imp_b','sec_mod','sec_hotkeys','sec_scfg','sec_mon','sec_ed','sec_wt','sec_pr','sec_bd','sec_fx','sec_backup','m_auto','m_bar','m_snap','m_wtop','l_ov','l_cp','l_sh','l_sp','l_mg','l_op','l_rs','l_mag','l_act','l_pb','l_pc','l_pw','l_go','l_bh','l_fs','l_fw','l_fi','l_al','l_ps','l_pg','l_pr','l_po','l_tb','l_bb','l_hz','l_ab','l_au','l_hv','l_hvt','l_pp','l_id_bg','l_id_col','l_cm','l_ac','t_vs','t_hs','t_dr','t_dl','v_light','v_regular','v_bold','v_left','v_center','v_stretch','v_compact','v_normal','v_wide','v_multi','v_mono','c_fill','c_text','c_glow','slot_lbl','toast_saved','toast_mag','toast_imp','engine_active']);
+  const tr=k=>{
+    const m=cfg.studio_lang||'bilingual';
+    if(m==='en')return L.en[k]||'';
+    if(m==='vi')return L.vi[k]||'';
+    const e=L.en[k]||'',v=L.vi[k]||'';
+    if(!v||e===v)return e;
+    return BI_SHORT.has(k)?(e+'/'+v):(e+' · '+v);
+  };
 
   function showToast(msg){
     const t=document.getElementById('toast'),txt=document.getElementById('toast-txt');
@@ -756,14 +813,13 @@
   }
 
   function applyLang(){
-    const lang=(cfg.studio_lang==='vi')?'vi':'en';
-    const d=L[lang];
+    const lang=cfg.studio_lang||'bilingual';
     const s=document.getElementById('seg-lang');
     if(s)s.querySelectorAll('.seg-item').forEach(b=>b.classList.toggle('active',b.dataset.v===lang));
-    document.getElementById('page-title').textContent=d['nav_'+curTab];
-    document.getElementById('page-sub').textContent=d['sub_'+curTab];
-    document.querySelectorAll('[data-i18n]').forEach(e=>{const k=e.getAttribute('data-i18n');if(d[k])e.textContent=d[k]});
-    document.getElementById('lbl-tool').textContent=d['h_'+tool];
+    document.getElementById('page-title').textContent=tr('nav_'+curTab);
+    document.getElementById('page-sub').textContent=tr('sub_'+curTab);
+    document.querySelectorAll('[data-i18n]').forEach(e=>{const k=e.getAttribute('data-i18n');const val=tr(k);if(val)e.textContent=val});
+    document.getElementById('lbl-tool').textContent=tr('h_'+tool);
     document.querySelectorAll('#sel-monitor option').forEach((o,i)=>{if(monitors[i])o.textContent=monitorLabel(monitors[i].label)});
   }
 
@@ -789,7 +845,7 @@
     applyTheme();applyLang();
     Object.keys(cfg.modules||{}).forEach(k=>{const e=document.getElementById('sw-mod-'+k);if(e)e.classList.toggle('on',!!cfg.modules[k])});
     ['color_mode','font_weight','layout_mode','pill_size'].forEach(k=>{const s=document.getElementById('seg-'+k);if(s)s.querySelectorAll('.seg-item').forEach(b=>b.classList.toggle('active',String(b.dataset.v)===String(cfg[k])))});
-    ['bar_transparent','idle_has_bg','active_underline','active_border','hover_zoom','font_italic','autostart','shell_use_wt','snap_drag_overlay','snap_coupled_resize','snap_require_shift','snap_restore_last_zone','snap_magnet_all','aot_show_border'].forEach(k=>{const e=document.getElementById('sw-'+k);if(e)e.classList.toggle('on',!!cfg[k])});
+    ['bar_transparent','idle_has_bg','active_underline','active_border','hover_zoom','font_italic','autostart','snap_drag_overlay','snap_coupled_resize','snap_require_shift','snap_restore_last_zone','snap_magnet_all','aot_show_border','auto_check_updates'].forEach(k=>{const e=document.getElementById('sw-'+k);if(e)e.classList.toggle('on',!!cfg[k])});
     document.getElementById('row-bg-color').style.opacity=cfg.bar_transparent?'0.4':'1';
     const aotBorderOn=cfg.aot_show_border!==false;
     ['row-aot-color','row-aot-width'].forEach(id=>{const el=document.getElementById(id);if(el)el.style.opacity=aotBorderOn?'1':'0.4'});
@@ -879,7 +935,7 @@
     updateHotkeyWarnings();
   }
 
-  const SYSTEM_KEYS=['F9','F10','Alt+T','Alt+G','Ctrl+Alt+V','Ctrl+Alt+H','Alt+Shift+Up','Alt+Shift+Down'];
+  const SYSTEM_KEYS=['Alt+T','Alt+G','Ctrl+Alt+V','Ctrl+Alt+H','Alt+Shift+Up','Alt+Shift+Down'];
   function updateHotkeyWarnings(){
     const used={};Object.keys(DEFAULT_SLOT_HOTKEYS).forEach(n=>{const p=hotkeyParts(slotHotkey(n));if(p){const k=p.text;(used[k]||(used[k]=[])).push(n)}});
     const warning=document.getElementById('hotkey-warning');if(!warning)return;
@@ -976,15 +1032,61 @@
     cfg.snap_monitor_active_slots[k]=dirtySlots[k]=s;renderSnap();post('/api/save_config',cfg);
   }
 
+
+  function openExternal(url){post('/api/open_url',{url},true)}
+
+  async function checkUpdatesNow(){
+    const btn=document.getElementById('btn-check-upd'),row=document.getElementById('row-upd-status'),lbl=document.getElementById('lbl-upd-status');
+    if(!btn||!row||!lbl)return;
+    btn.disabled=true;btn.textContent=tr('u_checking');
+    try{
+      const r=await fetch('/api/check_updates',{method:'POST',headers:{'Content-Type':'application/json'},body:'{}'});
+      const d=await r.json();
+      if(d.last_checked)document.getElementById('lbl-last-chk').textContent=d.last_checked;
+      row.style.display='flex';
+      if(d.status==='update_available'&&d.release){
+        lbl.textContent=tr('u_avail')+': '+d.release.version+(d.release.release_date?' ('+d.release.release_date+')':'');
+      }else if(d.status==='up_to_date'){
+        lbl.textContent=tr('u_uptodate')+' ('+(d.current||'v1.3.18')+')';
+      }else{
+        lbl.textContent=tr('u_err');
+      }
+    }catch(_e){
+      row.style.display='flex';lbl.textContent=tr('u_err');
+    }finally{
+      btn.disabled=false;btn.textContent=tr('u_btn');
+    }
+  }
+
+  function exportBackup(){window.location.href='/api/export_config'}
+
+  async function importBackup(inp){
+    const file=inp.files&&inp.files[0];if(!file)return;
+    try{
+      const text=await file.text();
+      const parsed=JSON.parse(text);
+      await fetch('/api/import_config',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(parsed)});
+      const r=await fetch('/api/init'),d=await r.json();
+      cfg=d.config;sync();cloneAct();showToast(tr('toast_imp'));
+    }catch(_e){
+      alert('Invalid JSON backup file.');
+    }finally{inp.value=''}
+  }
+
   window.addEventListener('DOMContentLoaded',async()=>{
     const r=await fetch('/api/init'),d=await r.json();
     cfg=d.config;desktops=d.desktops;monitors=d.monitors;
     if(!cfg.modules)cfg.modules={};
     if(cfg.aot_show_border===undefined)cfg.aot_show_border=true;
     if(cfg.snap_magnet_all===undefined)cfg.snap_magnet_all=true;
+    if(cfg.auto_check_updates===undefined)cfg.auto_check_updates=true;
+    if(!cfg.studio_lang)cfg.studio_lang='bilingual';
+    if(d.app&&d.app.last_checked){const lc=document.getElementById('lbl-last-chk');if(lc)lc.textContent=d.app.last_checked}
     document.getElementById('sel-monitor').innerHTML=monitors.map(m=>`<option value="${m.id}">${monitorLabel(m.label)}</option>`).join('');
     const dsel=document.getElementById('sel-desktop'),curD=(d.current_desktop&&d.current_desktop.num)||1;
     dsel.innerHTML=desktops.map(x=>`<option value="${x.num}" ${x.num===curD?'selected':''}>${x.name}</option>`).join('');
+    const hash=(location.hash||'').replace('#','');
+    if(hash&&document.getElementById('nav-'+hash))goTab(hash,document.getElementById('nav-'+hash));
     sync();cloneAct();
   });
 </script>

@@ -25,14 +25,14 @@
 
       <rect x="16" y="44" width="240" height="44" rx="9" fill="#0b1120" stroke="#1e293b"/>
       <text x="28" y="63" fill="#f1f5f9" font-size="12" font-weight="700">WH_KEYBOARD_LL Hook</text>
-      <text x="28" y="79" fill="#94a3b8" font-size="10.5">Dedicated thread · Alt+1..6, T, G, F9/10</text>
+      <text x="28" y="79" fill="#94a3b8" font-size="10.5">Dedicated thread · Alt+1..6, T, G, Ctrl+Alt</text>
 
       <rect x="16" y="100" width="240" height="44" rx="9" fill="#0b1120" stroke="#1e293b"/>
       <text x="28" y="119" fill="#f1f5f9" font-size="12" font-weight="700">Native AppBar WNDPROC</text>
       <text x="28" y="135" fill="#94a3b8" font-size="10.5">ABN_POSCHANGED · TaskbarCreated</text>
 
       <rect x="16" y="156" width="240" height="52" rx="9" fill="#0b1120" stroke="#1e293b"/>
-      <text x="28" y="175" fill="#f1f5f9" font-size="12" font-weight="700">Virtual Desktops &amp; Shell COM</text>
+      <text x="28" y="175" fill="#f1f5f9" font-size="12" font-weight="700">Virtual Desktops COM</text>
       <text x="28" y="191" fill="#94a3b8" font-size="10.5">Registry + IVirtualDesktopManager</text>
       <text x="28" y="203" fill="#64748b" font-size="9.5">Direct jump via ImmersiveShell service</text>
     </g>
@@ -75,8 +75,8 @@
       <text x="28" y="150" fill="#6ee7b7" font-size="9.5">Top-Bar Clearance Enforcer + Anti-Bounceback</text>
 
       <rect x="16" y="164" width="300" height="46" rx="9" fill="#0b1120" stroke="#fbbf24" stroke-opacity="0.45"/>
-      <text x="28" y="183" fill="#f8fafc" font-size="12" font-weight="700">WindowTopProManager &amp; QuickShell</text>
-      <text x="28" y="199" fill="#94a3b8" font-size="10.5">DWM Bounds · Cloak Guard · Shell.Application</text>
+      <text x="28" y="183" fill="#f8fafc" font-size="12" font-weight="700">WindowTopProManager &amp; Updater</text>
+      <text x="28" y="199" fill="#94a3b8" font-size="10.5">Z-Order Anchor · Cloak Guard · SHA256 Updater</text>
     </g>
 
     <!-- Arrow Col 4 <-> Col 2/3 -->

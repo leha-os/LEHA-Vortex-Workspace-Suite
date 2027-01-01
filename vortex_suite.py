@@ -1,5 +1,5 @@
 """
-LEHA Vortex Workspace Suite (v1.3.16)
+LEHA Vortex Workspace Suite (v1.3.18)
 Enterprise-Grade Windows 10/11 Workspace & Window Management Engine
 
 Architecture:
@@ -8,7 +8,6 @@ Architecture:
 - Independent Per-Monitor Magnetic FancyZones (configurable slot hotkeys, 2-to-4 zone merge, sticky-edge resize)
 - WindowTop Pro (DWM Always-On-Top border with Virtual Desktop cloak detection, live opacity,
   ghost click-through)
-- Context-Aware Quick Shell (F9 / F10)
 - macOS/iOS Retina Studio UI (Bilingual EN/VI, Dark/Light)
 
 License: Apache License 2.0 - Copyright (c) 2026 Le Ha
@@ -32,13 +31,35 @@ import threading
 import time
 import traceback
 import tkinter as tk
+import tempfile
 import urllib.parse
+import urllib.request
 import uuid
+import webbrowser
 import winreg
 from http.server import BaseHTTPRequestHandler, HTTPServer
 from typing import Any, Callable, Dict, List, Optional, Tuple
 
 from PIL import Image, ImageDraw, ImageFont
+from vortex_core import (
+    APP_AUTHOR,
+    APP_COPYRIGHT,
+    APP_LICENSE,
+    APP_NAME,
+    APP_VERSION,
+    APP_VERSION_PLAIN,
+    GITHUB_REPO,
+    UPDATE_JSON_URL,
+    compute_sha256_file,
+    evaluate_pin_border_state,
+    extract_sha256_for_filename,
+    format_release_date_dmy,
+    is_newer_version,
+    match_slot_hotkey,
+    normalized_slot_hotkeys,
+    sanitize_legacy_config,
+    slot_hotkey_label,
+)
 
 # Single-instance guard
 _INSTANCE_MUTEX = ctypes.windll.kernel32.CreateMutexW(None, False, "LEHA_VORTEX_WORKSPACE_SUITE_V1_MUTEX")
@@ -377,7 +398,19 @@ def _switch_desktop_direct(target_num: int) -> bool:
 
 # --- Crash/error diagnostics: pythonw has no console, so failures are written
 # to vortex_error.log next to this file instead of vanishing silently.
-_ERROR_LOG_PATH = os.path.join(os.path.dirname(sys.executable) if getattr(sys, "frozen", False) else os.path.dirname(os.path.abspath(__file__)), "vortex_error.log")
+def _early_data_dir() -> str:
+    appdata = os.environ.get("APPDATA")
+    if appdata:
+        d = os.path.join(appdata, "LEHA Vortex Workspace Suite")
+        try:
+            os.makedirs(d, exist_ok=True)
+            return d
+        except Exception:
+            pass
+    return os.path.dirname(sys.executable) if getattr(sys, "frozen", False) else os.path.dirname(os.path.abspath(__file__))
+
+
+_ERROR_LOG_PATH = os.path.join(_early_data_dir(), "vortex_error.log")
 
 
 def _log_error(where: str, exc: Optional[BaseException] = None) -> None:
@@ -436,91 +469,6 @@ def snap_scope_key(mon_id: str, desk_num: Optional[int] = None) -> str:
     n = desk_num if desk_num is not None else current_desktop_number()
     return f"D{n}|{mon_id}"
 
-APP_NAME = "LEHA Vortex Workspace Suite"
-APP_VERSION = "v1.3.16"
-
-HOTKEY_DEFAULTS = {str(i): f"Alt+{i}" for i in range(1, 7)}
-HOTKEY_MODIFIERS = {"CTRL": "ctrl", "CONTROL": "ctrl", "ALT": "alt", "SHIFT": "shift"}
-HOTKEY_KEYS = {"SPACE": 0x20, "UP": 0x26, "DOWN": 0x28}
-
-
-def parse_hotkey(value: Any) -> Optional[Tuple[int, bool, bool, bool]]:
-    """Parse a user hotkey into (virtual key, Ctrl, Alt, Shift)."""
-    if not isinstance(value, str) or not value.strip():
-        return None
-    parts = [part.strip().upper() for part in value.split("+")]
-    if any(not part for part in parts) or any(part in ("WIN", "WINDOWS", "META", "CMD") for part in parts):
-        return None
-    modifiers = {"ctrl": False, "alt": False, "shift": False}
-    main_keys: List[int] = []
-    for part in parts:
-        modifier = HOTKEY_MODIFIERS.get(part)
-        if modifier:
-            if modifiers[modifier]:
-                return None
-            modifiers[modifier] = True
-            continue
-        if part.startswith("F") and part[1:].isdigit():
-            number = int(part[1:])
-            vk = 0x6F + number if 1 <= number <= 12 else None
-        elif len(part) == 1 and "A" <= part <= "Z":
-            vk = ord(part)
-        elif len(part) == 1 and "0" <= part <= "9":
-            vk = 0x30 + int(part)
-        else:
-            vk = HOTKEY_KEYS.get(part)
-        if vk is None or main_keys:
-            return None
-        main_keys.append(vk)
-    if len(main_keys) != 1:
-        return None
-    vk = main_keys[0]
-    if not any(modifiers.values()) and not (0x70 <= vk <= 0x7B):
-        return None
-    return vk, modifiers["ctrl"], modifiers["alt"], modifiers["shift"]
-
-
-def normalized_slot_hotkeys(config: Dict[str, Any]) -> Dict[str, Tuple[int, bool, bool, bool]]:
-    """Return safe slot bindings, falling back independently to F1-F6."""
-    raw = config.get("slot_hotkeys", {})
-    raw = raw if isinstance(raw, dict) else {}
-    result: Dict[str, Tuple[int, bool, bool, bool]] = {}
-    for slot, fallback in HOTKEY_DEFAULTS.items():
-        parsed = parse_hotkey(raw.get(slot, fallback))
-        if parsed is None or (not any(parsed[1:]) and not 0x70 <= parsed[0] <= 0x7B):
-            parsed = parse_hotkey(fallback)
-        result[slot] = parsed
-    return result
-
-
-def slot_hotkey_label(config: Dict[str, Any], slot: str) -> str:
-    """Return a safe, canonical label for one slot binding."""
-    slot = str(slot)
-    parsed = normalized_slot_hotkeys(config).get(slot)
-    if parsed is None:
-        return HOTKEY_DEFAULTS.get(slot, "Alt+1")
-    vk, ctrl, alt, shift = parsed
-    if 0x70 <= vk <= 0x7B:
-        key = f"F{vk - 0x6F}"
-    elif 0x41 <= vk <= 0x5A:
-        key = chr(vk)
-    elif 0x30 <= vk <= 0x39:
-        key = chr(vk)
-    else:
-        key = {0x20: "Space", 0x26: "Up", 0x28: "Down"}.get(vk, "")
-    modifiers = [name for enabled, name in ((ctrl, "Ctrl"), (alt, "Alt"), (shift, "Shift")) if enabled]
-    return "+".join(modifiers + [key]) if key else HOTKEY_DEFAULTS.get(slot, "Alt+1")
-
-
-def match_slot_hotkey(bindings: Dict[str, Tuple[int, bool, bool, bool]], vk: int, ctrl: bool, alt: bool, shift: bool, win: bool) -> Optional[str]:
-    if win:
-        return None
-    for slot in ("1", "2", "3", "4", "5", "6"):
-        if bindings.get(slot) == (vk, ctrl, alt, shift):
-            return slot
-    return None
-
-
 def hover_x_from_geometry(cursor: Tuple[int, int], rect: Tuple[int, int, int, int]) -> Optional[int]:
     left, top, right, bottom = rect
     x, y = cursor
@@ -551,14 +499,18 @@ def scan_new_handles(visible_now: set[int], seen_ever: set[int], is_window: Call
 # modal Win32 loop from inside the WNDPROC any more. The v1.2.2-diag
 # bisect (WindowTopPro off) still crashed, which cleared WindowTopPro
 # and SnapGrid as causes and pointed at the bar core, as did the dumps.
-APP_AUTHOR = "by Le Ha"
-APP_LICENSE = "Apache License 2.0 - Copyright (c) 2026 Le Ha"
 REG_RUN_KEY = r"Software\Microsoft\Windows\CurrentVersion\Run"
 
 # Win32 Constants
-ABM_NEW, ABM_REMOVE, ABM_QUERYPOS, ABM_SETPOS, ABM_ACTIVATE, ABM_WINDOWPOSCHANGED = 0, 1, 2, 3, 6, 9
+ABM_NEW, ABM_REMOVE, ABM_QUERYPOS, ABM_SETPOS = 0, 1, 2, 3
 ABE_TOP, ABN_POSCHANGED = 1, 1
 WM_APPBAR_CALLBACK = 0x8000 + 101
+WM_TRAY_CALLBACK = 0x8000 + 102
+GW_HWNDPREV = 3
+NIM_ADD, NIM_MODIFY, NIM_DELETE = 0, 1, 2
+NIF_MESSAGE, NIF_ICON, NIF_TIP = 0x0001, 0x0002, 0x0004
+IMAGE_ICON, LR_LOADFROMFILE, LR_DEFAULTSIZE = 1, 0x0010, 0x0040
+WM_LBUTTONUP, WM_LBUTTONDBLCLK = 0x0202, 0x0203
 GWL_STYLE, GWL_EXSTYLE = -16, -20
 WS_POPUP, WS_CHILD, WS_THICKFRAME, WS_MAXIMIZEBOX = 0x80000000, 0x40000000, 0x00040000, 0x00010000
 WS_EX_DLGMODALFRAME = 0x00000001
@@ -569,7 +521,7 @@ WS_EX_TOPMOST = 0x00000008
 WS_EX_NOACTIVATE = 0x08000000
 LWA_ALPHA = 0x00000002
 HWND_TOPMOST, HWND_NOTOPMOST = -1, -2
-SWP_NOMOVE, SWP_NOSIZE, SWP_NOZORDER, SWP_NOACTIVATE, SWP_FRAMECHANGED, SWP_SHOWWINDOW = 0x0002, 0x0001, 0x0004, 0x0010, 0x0020, 0x0040
+SWP_NOMOVE, SWP_NOSIZE, SWP_NOZORDER, SWP_NOACTIVATE, SWP_SHOWWINDOW = 0x0002, 0x0001, 0x0004, 0x0010, 0x0040
 SW_MAXIMIZE, SMTO_ABORTIFHUNG = 3, 0x0002
 ULW_ALPHA, AC_SRC_OVER, AC_SRC_ALPHA = 0x00000002, 0x00, 0x01
 SW_RESTORE, DWMWA_EXTENDED_FRAME_BOUNDS, DWMWA_CLOAKED, GW_OWNER = 9, 9, 14, 4
@@ -626,6 +578,24 @@ class TRACKMOUSEEVENT(ctypes.Structure):
     _fields_ = [("cbSize", wintypes.DWORD), ("dwFlags", wintypes.DWORD), ("hwndTrack", wintypes.HWND), ("dwHoverTime", wintypes.DWORD)]
 
 
+class NOTIFYICONDATAW(ctypes.Structure):
+    _fields_ = [
+        ("cbSize", wintypes.DWORD),
+        ("hWnd", wintypes.HWND),
+        ("uID", wintypes.UINT),
+        ("uFlags", wintypes.UINT),
+        ("uCallbackMessage", wintypes.UINT),
+        ("hIcon", wintypes.HICON),
+        ("szTip", wintypes.WCHAR * 128),
+        ("dwState", wintypes.DWORD),
+        ("dwStateMask", wintypes.DWORD),
+        ("szInfo", wintypes.WCHAR * 256),
+        ("uVersion", wintypes.UINT),
+        ("szInfoTitle", wintypes.WCHAR * 64),
+        ("dwInfoFlags", wintypes.DWORD),
+    ]
+
+
 WNDPROC_TYPE = ctypes.WINFUNCTYPE(ctypes.c_ssize_t, wintypes.HWND, wintypes.UINT, wintypes.WPARAM, wintypes.LPARAM)
 
 
@@ -665,13 +635,6 @@ user32.CreateWindowExW.argtypes = [wintypes.DWORD, wintypes.LPCWSTR, wintypes.LP
 user32.CreateWindowExW.restype = wintypes.HWND
 user32.TrackMouseEvent.argtypes = [ctypes.POINTER(TRACKMOUSEEVENT)]
 user32.TrackMouseEvent.restype = wintypes.BOOL
-user32.CreatePopupMenu.restype = wintypes.HMENU
-user32.AppendMenuW.argtypes = [wintypes.HMENU, wintypes.UINT, ctypes.c_size_t, wintypes.LPCWSTR]
-user32.AppendMenuW.restype = wintypes.BOOL
-user32.TrackPopupMenu.argtypes = [wintypes.HMENU, wintypes.UINT, ctypes.c_int, ctypes.c_int, ctypes.c_int, wintypes.HWND, ctypes.c_void_p]
-user32.TrackPopupMenu.restype = wintypes.BOOL
-user32.DestroyMenu.argtypes = [wintypes.HMENU]
-user32.DestroyMenu.restype = wintypes.BOOL
 shell32.SHAppBarMessage.argtypes = [wintypes.DWORD, ctypes.POINTER(APPBARDATA)]
 shell32.SHAppBarMessage.restype = ctypes.c_size_t
 # --- 64-bit signature completion (v1.1.5): the calls below previously ran
@@ -715,8 +678,6 @@ user32.GetWindowLongW.argtypes = [wintypes.HWND, ctypes.c_int]
 user32.GetWindowLongW.restype = ctypes.c_ssize_t
 user32.SetWindowLongW.argtypes = [wintypes.HWND, ctypes.c_int, ctypes.c_ssize_t]
 user32.SetWindowLongW.restype = ctypes.c_ssize_t
-user32.SendMessageW.argtypes = [wintypes.HWND, wintypes.UINT, wintypes.WPARAM, wintypes.LPARAM]
-user32.SendMessageW.restype = ctypes.c_ssize_t
 user32.GetKeyState.argtypes = [ctypes.c_int]
 user32.GetKeyState.restype = ctypes.c_short
 user32.GetAsyncKeyState.argtypes = [ctypes.c_int]
@@ -738,8 +699,6 @@ user32.IsZoomed.argtypes = [wintypes.HWND]
 user32.IsZoomed.restype = wintypes.BOOL
 user32.ShowWindow.argtypes = [wintypes.HWND, ctypes.c_int]
 user32.ShowWindow.restype = wintypes.BOOL
-user32.SetForegroundWindow.argtypes = [wintypes.HWND]
-user32.SetForegroundWindow.restype = wintypes.BOOL
 user32.SetLayeredWindowAttributes.argtypes = [wintypes.HWND, wintypes.COLORREF, wintypes.BYTE, wintypes.DWORD]
 user32.SetLayeredWindowAttributes.restype = wintypes.BOOL
 user32.PeekMessageW.argtypes = [ctypes.POINTER(wintypes.MSG), wintypes.HWND, wintypes.UINT, wintypes.UINT, wintypes.UINT]
@@ -755,8 +714,6 @@ user32.UnhookWindowsHookEx.argtypes = [wintypes.HHOOK]
 user32.UnhookWindowsHookEx.restype = wintypes.BOOL
 user32.LoadCursorW.argtypes = [ctypes.c_void_p, ctypes.c_void_p]
 user32.LoadCursorW.restype = ctypes.c_void_p
-shell32.ShellExecuteW.argtypes = [wintypes.HWND, wintypes.LPCWSTR, wintypes.LPCWSTR, wintypes.LPCWSTR, wintypes.LPCWSTR, ctypes.c_int]
-shell32.ShellExecuteW.restype = ctypes.c_void_p
 dwmapi.DwmGetWindowAttribute.argtypes = [wintypes.HWND, wintypes.DWORD, ctypes.c_void_p, wintypes.DWORD]
 dwmapi.DwmGetWindowAttribute.restype = ctypes.c_long
 user32.keybd_event.argtypes = [wintypes.BYTE, wintypes.BYTE, wintypes.DWORD, ctypes.c_size_t]
@@ -767,6 +724,15 @@ user32.GetWindowTextW.argtypes = [wintypes.HWND, wintypes.LPWSTR, ctypes.c_int]
 user32.GetWindowTextW.restype = ctypes.c_int
 user32.SendMessageTimeoutW.argtypes = [wintypes.HWND, wintypes.UINT, wintypes.WPARAM, wintypes.LPARAM, wintypes.UINT, wintypes.UINT, ctypes.POINTER(ctypes.c_ssize_t)]
 user32.SendMessageTimeoutW.restype = ctypes.c_ssize_t
+
+shell32.Shell_NotifyIconW.argtypes = [wintypes.DWORD, ctypes.POINTER(NOTIFYICONDATAW)]
+shell32.Shell_NotifyIconW.restype = wintypes.BOOL
+user32.LoadImageW.argtypes = [wintypes.HINSTANCE, wintypes.LPCWSTR, wintypes.UINT, ctypes.c_int, ctypes.c_int, wintypes.UINT]
+user32.LoadImageW.restype = wintypes.HANDLE
+user32.DestroyIcon.argtypes = [wintypes.HICON]
+user32.DestroyIcon.restype = wintypes.BOOL
+user32.GetLayeredWindowAttributes.argtypes = [wintypes.HWND, ctypes.POINTER(wintypes.COLORREF), ctypes.POINTER(wintypes.BYTE), ctypes.POINTER(wintypes.DWORD)]
+user32.GetLayeredWindowAttributes.restype = wintypes.BOOL
 
 _ACTIVE_BAR_GUARD: Dict[str, int] = {"left": 0, "top": 0, "right": 0, "bottom": 0}
 
@@ -810,12 +776,29 @@ def get_app_dir() -> str:
     return os.path.dirname(sys.executable) if getattr(sys, "frozen", False) else os.path.dirname(os.path.abspath(__file__))
 
 
+def get_data_dir() -> str:
+    return _early_data_dir()
+
+
 def get_config_path() -> str:
-    return os.path.join(get_app_dir(), "config.json")
+    data_cfg = os.path.join(get_data_dir(), "config.json")
+    if not os.path.exists(data_cfg):
+        legacy_cfg = os.path.join(get_app_dir(), "config.json")
+        if os.path.exists(legacy_cfg) and os.path.abspath(legacy_cfg) != os.path.abspath(data_cfg):
+            try:
+                shutil.copy2(legacy_cfg, data_cfg)
+            except Exception:
+                return legacy_cfg
+    return data_cfg
 
 
 def ensure_app_icon() -> str:
-    ico_path = os.path.join(get_app_dir(), "app_icon.ico")
+    bundled = os.path.join(getattr(sys, "_MEIPASS", get_app_dir()), "app_icon.ico")
+    if os.path.exists(bundled):
+        return bundled
+    ico_path = os.path.join(get_data_dir(), "app_icon.ico")
+    if os.path.exists(ico_path):
+        return ico_path
     try:
         img = Image.new("RGBA", (256, 256), (0, 0, 0, 0))
         d = ImageDraw.Draw(img)
@@ -877,9 +860,13 @@ _CONFIG_LOCK = threading.RLock()
 def load_config_data() -> Dict[str, Any]:
     default_cfg: Dict[str, Any] = {
         "studio_theme": "dark",
-        "studio_lang": "vi",
-        "modules": {"desktop_bar": True, "quick_shell": True, "always_on_top": True, "snap_grid": True},
-        "shell_use_wt": True,
+        "studio_lang": "bilingual",
+        "auto_check_updates": True,
+        "last_update_check_ts": 0,
+        "last_update_check_text": "",
+        "skipped_update_version": "",
+        "update_json_url": "",
+        "modules": {"desktop_bar": True, "always_on_top": True, "snap_grid": True},
         "aot_show_border": True,
         "aot_border_color": "#ffffff",
         "aot_border_width": 3,
@@ -940,14 +927,7 @@ def load_config_data() -> Dict[str, Any]:
         if default_cfg.get("slot_hotkeys") == {str(i): f"F{i}" for i in range(1, 7)}:
             default_cfg["slot_hotkeys"] = {str(i): f"Alt+{i}" for i in range(1, 7)}
         default_cfg["_migrated_slot_hotkeys_alt"] = True
-    if isinstance(default_cfg.get("modules"), dict):
-        default_cfg["modules"].pop("screenshot", None)
-    for _obsolete in (
-        "screenshot_hotkey", "screenshot_hotkey_region", "screenshot_hotkey_window",
-        "screenshot_hotkey_page", "batch_enabled", "batch_hotkey", "batch_mode",
-        "batch_expire_minutes", "batch_indicator", "_migrated_batch_live",
-    ):
-        default_cfg.pop(_obsolete, None)
+    sanitize_legacy_config(default_cfg)
     default_cfg["autostart"] = is_autostart_enabled()
     return default_cfg
 
@@ -1016,94 +996,6 @@ def enumerate_monitors() -> List[Dict[str, str]]:
     return [{"id": m["id"], "label": m["label"]} for m in mons] or [{"id": "DISPLAY_1", "label": "Display 1"}]
 
 
-def _explorer_window_folder(window: Any) -> Optional[str]:
-    """Local folder shown by a Shell.Application window, or None."""
-    try:
-        url = str(window.LocationURL or "")
-        if url.lower().startswith("file:///"):
-            path = urllib.parse.unquote(url[8:]).replace("/", "\\")
-            if os.path.isdir(path):
-                return path
-    except Exception:
-        pass
-    return None
-
-
-def get_explorer_target_folder() -> str:
-    com_inited = False
-    try:
-        import comtypes
-        comtypes.CoInitialize()
-        com_inited = True
-    except Exception:
-        pass
-    try:
-        import comtypes.client
-        shell = comtypes.client.CreateObject("Shell.Application")
-        windows = list(shell.Windows())
-
-        # 1. Prefer the Explorer window/tab directly under the cursor (even before it is clicked/focused)
-        pt = POINT()
-        user32.GetCursorPos(ctypes.byref(pt))
-        hwnd_pt = user32.WindowFromPoint(pt)
-        root_pt = user32.GetAncestor(hwnd_pt, 2) or hwnd_pt
-
-        # 2. The active (foreground) window
-        fg_hwnd = user32.GetForegroundWindow()
-        root_fg = user32.GetAncestor(fg_hwnd, 2) or fg_hwnd
-
-        for target_h in (root_pt, hwnd_pt, root_fg, fg_hwnd):
-            if not target_h:
-                continue
-            for w in windows:
-                try:
-                    if int(w.HWND) != int(target_h):
-                        continue
-                except Exception:
-                    continue
-                path = _explorer_window_folder(w)
-                if path:
-                    return path
-
-        # 3. If inside Explorer but on a different tab handle, take the topmost Explorer window
-        cls_buf = ctypes.create_unicode_buffer(64)
-        user32.GetClassNameW(root_pt, cls_buf, 64)
-        fg_cls = ctypes.create_unicode_buffer(64)
-        user32.GetClassNameW(root_fg, fg_cls, 64)
-        if "CabinetWClass" in (cls_buf.value, fg_cls.value):
-            for w in windows:
-                path = _explorer_window_folder(w)
-                if path:
-                    return path
-    except Exception as exc:
-        _log_error("quick-shell-explorer", exc)
-    finally:
-        if com_inited:
-            try:
-                import comtypes
-                comtypes.CoUninitialize()
-            except Exception:
-                pass
-    return os.path.expanduser("~")
-
-
-def launch_powershell(admin: bool = False, use_wt: bool = True) -> None:
-    folder = os.path.normpath(get_explorer_target_folder())
-    if use_wt and shutil.which("wt.exe"):
-        if admin:
-            # list2cmdline keeps a drive root such as C:\ from swallowing the closing quote.
-            shell32.ShellExecuteW(None, "runas", "wt.exe", subprocess.list2cmdline(["-d", folder]), folder, 1)
-        else:
-            subprocess.Popen(["wt.exe", "-d", folder], cwd=folder, creationflags=0x00000008)
-    else:
-        quoted = folder
-        # PowerShell treats typographic apostrophes as quotes too; doubling escapes each one.
-        for mark in "'\u2018\u2019\u201a\u201b":
-            quoted = quoted.replace(mark, mark * 2)
-        ps_cmd = f'Set-Location -LiteralPath \'{quoted}\''
-        shell32.ShellExecuteW(None, "runas" if admin else "open", "powershell.exe", f'-NoExit -Command "{ps_cmd}"', folder, 1)
-
-
 def is_window_cloaked(hwnd: int) -> bool:
     """True for windows DWM hides, such as windows on another virtual desktop."""
     cloaked = wintypes.DWORD(0)
@@ -1126,6 +1018,46 @@ class WindowTopProManager:
         if dwmapi.DwmGetWindowAttribute(hwnd, DWMWA_EXTENDED_FRAME_BOUNDS, ctypes.byref(rect), ctypes.sizeof(rect)) != 0:
             user32.GetWindowRect(hwnd, ctypes.byref(rect))
         return rect
+
+    @staticmethod
+    def _is_on_current_virtual_desktop(hwnd: int) -> bool:
+        vdm = _get_vdm()
+        if vdm is None:
+            return True
+        try:
+            return bool(vdm.IsWindowOnCurrentVirtualDesktop(hwnd))
+        except Exception:
+            return True
+
+    @staticmethod
+    def _get_window_layer_alpha(hwnd: int) -> int:
+        ex_style = user32.GetWindowLongW(hwnd, GWL_EXSTYLE)
+        if not (ex_style & WS_EX_LAYERED):
+            return 255
+        key = wintypes.COLORREF(0)
+        alpha = wintypes.BYTE(255)
+        flags = wintypes.DWORD(0)
+        if user32.GetLayeredWindowAttributes(hwnd, ctypes.byref(key), ctypes.byref(alpha), ctypes.byref(flags)):
+            if flags.value & LWA_ALPHA:
+                return int(alpha.value)
+        return 255
+
+    def _collect_above_windows(self, target_hwnd: int, own_overlays: set[int]) -> List[Tuple[int, Tuple[int, int, int, int], bool]]:
+        """Walk Z-order upwards from target_hwnd to detect covering windows and exact insertion anchor."""
+        above: List[Tuple[int, Tuple[int, int, int, int], bool]] = []
+        cur = user32.GetWindow(target_hwnd, GW_HWNDPREV)
+        steps = 0
+        while cur and steps < 64:
+            steps += 1
+            if cur not in own_overlays and user32.IsWindowVisible(cur) and not user32.IsIconic(cur) and not is_window_cloaked(cur):
+                ex_st = user32.GetWindowLongW(cur, GWL_EXSTYLE)
+                if not (ex_st & WS_EX_TRANSPARENT) and self._get_window_layer_alpha(cur) > 0:
+                    r = self.get_real_window_rect(cur)
+                    if (r.right - r.left) >= 24 and (r.bottom - r.top) >= 16:
+                        is_tm = bool(ex_st & WS_EX_TOPMOST)
+                        above.append((int(cur), (int(r.left), int(r.top), int(r.right), int(r.bottom)), is_tm))
+            cur = user32.GetWindow(cur, GW_HWNDPREV)
+        return above
 
     def _get_target_hwnd(self) -> int:
         fg = user32.GetForegroundWindow()
@@ -1214,6 +1146,7 @@ class WindowTopProManager:
         c = tk.Canvas(ov, bg="#010101", highlightthickness=0)
         c.pack(fill="both", expand=True)
         ov._canvas = c  # type: ignore[attr-defined]
+        ov._hwnd = int(hwnd_ov)  # type: ignore[attr-defined]
         return ov
 
     def restore_all_windows(self) -> None:
@@ -1223,6 +1156,16 @@ class WindowTopProManager:
                 st = user32.GetWindowLongW(h, GWL_EXSTYLE)
                 user32.SetWindowLongW(h, GWL_EXSTYLE, st & ~(WS_EX_TRANSPARENT | WS_EX_LAYERED))
                 user32.SetLayeredWindowAttributes(h, 0, 255, LWA_ALPHA)
+        for hwnd in list(self.pinned_hwnds.keys()):
+            if user32.IsWindow(hwnd):
+                user32.SetWindowPos(hwnd, HWND_NOTOPMOST, 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE)
+            ov = self.pinned_hwnds.pop(hwnd, None)
+            self._border_cache.pop(hwnd, None)
+            if ov is not None:
+                try:
+                    ov.destroy()
+                except Exception:
+                    pass
 
     def toggle_pin(self) -> None:
         hwnd = self._get_target_hwnd()
@@ -1238,24 +1181,25 @@ class WindowTopProManager:
                 except Exception:
                     pass
         else:
-            user32.SetWindowPos(hwnd, HWND_TOPMOST, 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE)
+            ok = bool(user32.SetWindowPos(hwnd, HWND_TOPMOST, 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE))
+            if not ok or not (user32.GetWindowLongW(hwnd, GWL_EXSTYLE) & WS_EX_TOPMOST):
+                return
             show_border = bool(self.get_cfg().get("aot_show_border", True))
             self.pinned_hwnds[hwnd] = self._create_border_overlay() if show_border else None
 
     def sync_borders(self, is_dragging_other: bool = False) -> None:
-        # v1.2.0: only touch Tk when something actually changed. The crash
-        # dump of 22/11/2026 (fastfail stack-cookie, ucrtbase) showed the
-        # process dying inside the Tcl/Tk event dispatch on the main thread
-        # with no ctypes/PIL frames active, while this method used to call
-        # withdraw/deiconify and fully redraw the border canvas on EVERY
-        # tick (~28x/second per pinned window) even when nothing moved.
-        # Idle ticks now cost one rect read; the Win32-only re-raise below
-        # (no Tcl involved) still runs twice a second so the border stays
-        # above its window.
+        if not self.pinned_hwnds:
+            return
         cfg = self.get_cfg()
         show_border = bool(cfg.get("aot_show_border", True))
         bw, color = int(cfg.get("aot_border_width", 3)), cfg.get("aot_border_color", "#ffffff")
         now_ms = int(kernel32.GetTickCount64())
+        own_overlays: set[int] = set()
+        for ov in self.pinned_hwnds.values():
+            if ov is not None:
+                h_ov_id = getattr(ov, "_hwnd", 0) or (user32.GetParent(ov.winfo_id()) or ov.winfo_id())
+                own_overlays.add(int(h_ov_id))
+
         stale: List[int] = []
         for hwnd, overlay in list(self.pinned_hwnds.items()):
             if not user32.IsWindow(hwnd):
@@ -1269,28 +1213,57 @@ class WindowTopProManager:
             if overlay is None:
                 overlay = self._create_border_overlay()
                 self.pinned_hwnds[hwnd] = overlay
-            if not user32.IsWindowVisible(hwnd) or user32.IsIconic(hwnd) or is_window_cloaked(hwnd) or is_dragging_other:
+                own_overlays.add(int(getattr(overlay, "_hwnd", 0)))
+
+            is_vis = bool(user32.IsWindowVisible(hwnd))
+            is_ico = bool(user32.IsIconic(hwnd))
+            is_clk = is_window_cloaked(hwnd)
+            on_desk = self._is_on_current_virtual_desktop(hwnd) if (is_vis and not is_ico and not is_clk) else False
+            is_tm = bool(user32.GetWindowLongW(hwnd, GWL_EXSTYLE) & WS_EX_TOPMOST)
+            layer_a = self._get_window_layer_alpha(hwnd) if is_vis else 0
+            rect = self.get_real_window_rect(hwnd)
+            t_rect = (int(rect.left), int(rect.top), int(rect.right), int(rect.bottom))
+            above = self._collect_above_windows(hwnd, own_overlays) if (is_vis and not is_ico and not is_clk and on_desk and is_tm and not is_dragging_other) else []
+
+            should_show, insert_after, lost_topmost = evaluate_pin_border_state(
+                is_visible=is_vis and not is_dragging_other,
+                is_iconic=is_ico,
+                is_cloaked=is_clk,
+                on_current_desktop=on_desk,
+                is_topmost=is_tm,
+                layer_alpha=layer_a,
+                target_rect=t_rect,
+                above_windows=above,
+                hwnd_topmost_sentinel=HWND_TOPMOST,
+            )
+
+            if lost_topmost:
+                stale.append(hwnd)
+                continue
+
+            if not should_show:
                 if self._border_cache.get(hwnd, (None,))[0] != "hidden":
                     self._border_cache[hwnd] = ("hidden", 0)
                     overlay.withdraw()
                 continue
-            rect = self.get_real_window_rect(hwnd)
-            w, h = max(10, rect.right - rect.left), max(10, rect.bottom - rect.top)
-            state = ("shown", rect.left, rect.top, w, h, bw, color)
+
+            w, h = max(10, t_rect[2] - t_rect[0]), max(10, t_rect[3] - t_rect[1])
+            state = ("shown", t_rect[0], t_rect[1], w, h, bw, color, insert_after)
             prev = self._border_cache.get(hwnd)
-            if prev is not None and prev[0] == "shown" and prev[1:7] == state[1:]:
-                if now_ms - prev[7] >= 500:
+            h_ov = getattr(overlay, "_hwnd", 0) or (user32.GetParent(overlay.winfo_id()) or overlay.winfo_id())
+            if prev is not None and prev[0] == "shown" and prev[1:8] == state[1:]:
+                if now_ms - prev[8] >= 180:
                     self._border_cache[hwnd] = state + (now_ms,)
-                    h_ov = user32.GetParent(overlay.winfo_id()) or overlay.winfo_id()
-                    user32.SetWindowPos(h_ov, HWND_TOPMOST, rect.left, rect.top, w, h, SWP_NOACTIVATE | SWP_SHOWWINDOW)
+                    user32.SetWindowPos(h_ov, insert_after, t_rect[0], t_rect[1], w, h, SWP_NOACTIVATE | SWP_SHOWWINDOW)
                 continue
+
             self._border_cache[hwnd] = state + (now_ms,)
             overlay.deiconify()
-            h_ov = user32.GetParent(overlay.winfo_id()) or overlay.winfo_id()
-            user32.SetWindowPos(h_ov, HWND_TOPMOST, rect.left, rect.top, w, h, SWP_NOACTIVATE | SWP_SHOWWINDOW)
+            user32.SetWindowPos(h_ov, insert_after, t_rect[0], t_rect[1], w, h, SWP_NOACTIVATE | SWP_SHOWWINDOW)
             canvas: tk.Canvas = overlay._canvas  # type: ignore[attr-defined]
             canvas.delete("all")
             canvas.create_rectangle(bw // 2, bw // 2, w - (bw // 2), h - (bw // 2), outline=color, width=bw)
+
         for hwnd in stale:
             self._border_cache.pop(hwnd, None)
             ov = self.pinned_hwnds.pop(hwnd)
@@ -1332,7 +1305,6 @@ class SnapGridManager:
         self._snap_cooldown_ms: Dict[int, int] = {}
         self._bar_max_bounced: set[int] = set()
         self._last_restore_scan = 0
-        self._last_vacuum_scan = 0
         self._last_bar_guard_scan = 0
         self._flash_until_ms = 0
         self._overlay_zones_sig: Optional[Tuple[Tuple[float, ...], ...]] = None
@@ -2208,20 +2180,27 @@ class PureWin32AppBar:
 
     def __init__(self, on_left_click: Callable[[int, int], None], on_right_click: Callable[[int, int], None],
                  on_hover: Callable[[int], None], on_leave: Callable[[], None],
-                 on_pos_changed: Optional[Callable[[], None]] = None) -> None:
+                 on_pos_changed: Optional[Callable[[], None]] = None,
+                 on_tray_right_click: Optional[Callable[[int, int], None]] = None,
+                 on_tray_left_click: Optional[Callable[[], None]] = None) -> None:
         self.on_left_click = on_left_click
         self.on_right_click = on_right_click
         self.on_hover = on_hover
         self.on_leave = on_leave
         self.on_pos_changed = on_pos_changed
+        self.on_tray_right_click = on_tray_right_click
+        self.on_tray_left_click = on_tray_left_click
         self.hwnd: int = 0
         self.appbar_registered = False
+        self.tray_registered = False
+        self._tray_hicon: int = 0
         self.last_reserved_rect: Optional[Tuple[int, int, int, int]] = None
         self._dib_cache: Optional[Tuple[int, int, int, int, int, ctypes.c_void_p]] = None
         self._tracking_leave = False
         self._wm_taskbar_created = int(user32.RegisterWindowMessageW("TaskbarCreated") or 0)
         self._wndproc_ref = WNDPROC_TYPE(self._wndproc)
         self._create_window()
+        self.install_tray_icon()
 
     def _create_window(self) -> None:
         hinst = kernel32.GetModuleHandleW(None)
@@ -2254,9 +2233,21 @@ class PureWin32AppBar:
             if wparam == ABN_POSCHANGED and self.on_pos_changed is not None:
                 self.on_pos_changed()
             return 0
+        if msg == WM_TRAY_CALLBACK:
+            if lparam == WM_RBUTTONUP:
+                pt = POINT()
+                user32.GetCursorPos(ctypes.byref(pt))
+                if self.on_tray_right_click is not None:
+                    self.on_tray_right_click(pt.x, pt.y)
+            elif lparam in (WM_LBUTTONUP, WM_LBUTTONDBLCLK):
+                if self.on_tray_left_click is not None:
+                    self.on_tray_left_click()
+            return 0
         if self._wm_taskbar_created and msg == self._wm_taskbar_created:
             self.appbar_registered = False
+            self.tray_registered = False
             self.last_reserved_rect = None
+            self.install_tray_icon()
             if self.on_pos_changed is not None:
                 self.on_pos_changed()
             return 0
@@ -2350,6 +2341,42 @@ class PureWin32AppBar:
             self.appbar_registered = False
             self.last_reserved_rect = None
 
+    def install_tray_icon(self) -> None:
+        if not self.hwnd:
+            return
+        try:
+            ico_path = ensure_app_icon()
+            if not self._tray_hicon and os.path.exists(ico_path):
+                self._tray_hicon = int(user32.LoadImageW(None, ico_path, IMAGE_ICON, 0, 0, LR_LOADFROMFILE | LR_DEFAULTSIZE) or 0)
+            nid = NOTIFYICONDATAW(
+                cbSize=ctypes.sizeof(NOTIFYICONDATAW),
+                hWnd=self.hwnd,
+                uID=1,
+                uFlags=NIF_MESSAGE | NIF_TIP | (NIF_ICON if self._tray_hicon else 0),
+                uCallbackMessage=WM_TRAY_CALLBACK,
+                hIcon=self._tray_hicon or None,
+                szTip=f"{APP_NAME} ({APP_VERSION})",
+            )
+            shell32.Shell_NotifyIconW(NIM_MODIFY if self.tray_registered else NIM_ADD, ctypes.byref(nid))
+            self.tray_registered = True
+        except Exception as exc:
+            _log_error("tray-install", exc)
+
+    def remove_tray_icon(self) -> None:
+        if self.tray_registered and self.hwnd:
+            try:
+                nid = NOTIFYICONDATAW(cbSize=ctypes.sizeof(NOTIFYICONDATAW), hWnd=self.hwnd, uID=1)
+                shell32.Shell_NotifyIconW(NIM_DELETE, ctypes.byref(nid))
+            except Exception:
+                pass
+            self.tray_registered = False
+        if self._tray_hicon:
+            try:
+                user32.DestroyIcon(self._tray_hicon)
+            except Exception:
+                pass
+            self._tray_hicon = 0
+
     def hide(self) -> None:
         self.release_space()
         user32.ShowWindow(self.hwnd, 0)
@@ -2399,7 +2426,24 @@ class StudioRequestHandler(BaseHTTPRequestHandler):
             desktops = [{"num": num, "name": name} for num, name, _g in _vd_desktops()[1]]
             curr_num = current_desktop_number()
             curr_name = next((d["name"] for d in desktops if d["num"] == curr_num), f"Desktop {curr_num}")
-            payload = json.dumps({"config": load_config_data(), "desktops": desktops, "monitors": enumerate_monitors(), "current_desktop": {"num": curr_num, "name": curr_name}}, ensure_ascii=False).encode("utf-8")
+            app = getattr(self.server, "app", None)
+            upd_info = app.get_update_status_dict() if app is not None else {"version": APP_VERSION, "repo": GITHUB_REPO}
+            payload = json.dumps({"config": load_config_data(), "desktops": desktops, "monitors": enumerate_monitors(), "current_desktop": {"num": curr_num, "name": curr_name}, "app": upd_info}, ensure_ascii=False).encode("utf-8")
+            self.send_response(200)
+            self.send_header("Content-Type", "application/json; charset=utf-8")
+            self.end_headers()
+            self.wfile.write(payload)
+        elif self.path == "/api/export_config":
+            payload = json.dumps(load_config_data(), indent=2, ensure_ascii=False).encode("utf-8")
+            self.send_response(200)
+            self.send_header("Content-Type", "application/json; charset=utf-8")
+            self.send_header("Content-Disposition", "attachment; filename=leha-vortex-backup.json")
+            self.end_headers()
+            self.wfile.write(payload)
+        elif self.path == "/api/update_status":
+            app = getattr(self.server, "app", None)
+            info = app.get_update_status_dict() if app is not None else {"version": APP_VERSION}
+            payload = json.dumps(info, ensure_ascii=False).encode("utf-8")
             self.send_response(200)
             self.send_header("Content-Type", "application/json; charset=utf-8")
             self.end_headers()
@@ -2435,6 +2479,31 @@ class StudioRequestHandler(BaseHTTPRequestHandler):
             app = getattr(self.server, "app", None)
             if app is not None:
                 app._post_ui(lambda: app.snap.magnetize_all_windows(force_rearrange=True, include_maximized=True))
+        elif self.path == "/api/import_config":
+            if isinstance(data, dict):
+                base_cfg = load_config_data()
+                for k, v in data.items():
+                    if k != "autostart":
+                        base_cfg[k] = v
+                save_config_silent(base_cfg)
+                if hasattr(self.server, "on_config_saved"):
+                    self.server.on_config_saved()
+        elif self.path == "/api/check_updates":
+            app = getattr(self.server, "app", None)
+            result = app.check_for_updates_sync(manual=True) if app is not None else {"status": "error"}
+            payload = json.dumps(result, ensure_ascii=False).encode("utf-8")
+            self.send_response(200)
+            self.send_header("Content-Type", "application/json; charset=utf-8")
+            self.end_headers()
+            self.wfile.write(payload)
+            return
+        elif self.path == "/api/open_url":
+            target = str(data.get("url", "") or "").strip()
+            if target.startswith("https://github.com/"):
+                try:
+                    webbrowser.open(target)
+                except Exception:
+                    pass
         elif self.path == "/api/capture":
             app = getattr(self.server, "app", None)
             if app is not None:
@@ -2489,16 +2558,23 @@ class LehaVortexSuite:
         self.wtop = WindowTopProManager(self.root, lambda: self.config)
         self.snap = SnapGridManager(self.root, lambda: self.config)
         self._last_workarea_check = 0
+        self._fluent_menu_win: Optional[tk.Toplevel] = None
+        self._update_popup_win: Optional[tk.Toplevel] = None
+        self._update_lock = threading.Lock()
+        self._latest_update_info: Optional[Dict[str, Any]] = None
         self.appbar = PureWin32AppBar(
             on_left_click=self._handle_bar_click,
             on_right_click=self._handle_bar_right_click,
             on_hover=self._handle_bar_hover,
             on_leave=self._handle_bar_leave,
             on_pos_changed=self._handle_bar_pos_changed,
+            on_tray_right_click=self._handle_tray_right_click,
+            on_tray_left_click=self._handle_tray_left_click,
         )
 
         self.start_local_studio_server()
         self.update_loop()
+        self.root.after(5000, self._schedule_auto_update_check)
         if auto_open_studio:
             self.root.after(200, self.open_settings_popup)
 
@@ -2528,7 +2604,13 @@ class LehaVortexSuite:
         self._post_ui(lambda: self._bar_click_main(x, y))
 
     def _handle_bar_right_click(self, x_root: int, y_root: int) -> None:
-        self._post_ui(lambda: self.show_native_win32_menu(x_root, y_root))
+        self._post_ui(lambda: self.show_fluent_popup_menu(x_root, y_root, from_tray=False))
+
+    def _handle_tray_right_click(self, x_root: int, y_root: int) -> None:
+        self._post_ui(lambda: self.show_fluent_popup_menu(x_root, y_root, from_tray=True))
+
+    def _handle_tray_left_click(self) -> None:
+        self._post_ui(self.open_settings_popup)
 
     def _handle_bar_pos_changed(self) -> None:
         def _reclaim() -> None:
@@ -2595,31 +2677,387 @@ class LehaVortexSuite:
             user32.keybd_event(0x5B, 0, 0x0002, 0)
             time.sleep(0.18)
 
-    def show_native_win32_menu(self, x_root: int, y_root: int) -> None:
-        hmenu = user32.CreatePopupMenu()
-        if not hmenu:
+    def _close_fluent_menu(self) -> None:
+        win = self._fluent_menu_win
+        self._fluent_menu_win = None
+        if win is not None:
+            try:
+                win.destroy()
+            except Exception:
+                pass
+
+    def show_fluent_popup_menu(self, x_root: int, y_root: int, from_tray: bool = False) -> None:
+        """Custom modern Windows 11 Fluent-styled bilingual popup menu (EN/VI, no spaces around /)."""
+        self._close_fluent_menu()
+        try:
+            is_light = self.config.get("studio_theme") == "light"
+            bg = "#ffffff" if is_light else "#141822"
+            border = "#cbd5e1" if is_light else "#2b354b"
+            hdr_bg = "#f8fafc" if is_light else "#0f121a"
+            fg = "#0f172a" if is_light else "#f3f4f8"
+            muted = "#64748b" if is_light else "#878ea3"
+            hover_bg = "#e8f2ff" if is_light else "#1f2a40"
+            hover_fg = "#0070f3" if is_light else "#38bdf8"
+            danger_hover = "#fee2e2" if is_light else "#3b1c24"
+            danger_fg = "#dc2626" if is_light else "#f87171"
+            div_col = "#e2e8f0" if is_light else "#232a3b"
+
+            win = tk.Toplevel(self.root)
+            self._fluent_menu_win = win
+            win.overrideredirect(True)
+            win.attributes("-topmost", True)
+            win.configure(bg=border)
+
+            outer = tk.Frame(win, bg=bg, padx=0, pady=0)
+            outer.pack(fill="both", expand=True, padx=1, pady=1)
+
+            hdr = tk.Frame(outer, bg=hdr_bg, padx=14, pady=10)
+            hdr.pack(fill="x")
+            tk.Label(hdr, text="●", bg=hdr_bg, fg="#22c55e", font=("Segoe UI", 9)).pack(side="left", padx=(0, 6))
+            tk.Label(hdr, text="LEHA Vortex", bg=hdr_bg, fg=fg, font=("Segoe UI", 10, "bold")).pack(side="left")
+            tk.Label(hdr, text=APP_VERSION, bg=hover_bg, fg=hover_fg, font=("Segoe UI", 8, "bold"), padx=6, pady=1).pack(side="right")
+
+            tk.Frame(outer, bg=div_col, height=1).pack(fill="x")
+
+            body = tk.Frame(outer, bg=bg, padx=6, pady=6)
+            body.pack(fill="both", expand=True)
+
+            bar_lbl = "Show Bar/Hiện thanh bar" if self.manual_hidden else "Hide Bar/Ẩn thanh bar"
+            items: List[Optional[Tuple[str, str, str, Callable[[], None], bool]]] = [
+                ("◈", "Open Studio/Mở Studio", "Ctrl+Alt+V", lambda: self.open_settings_popup(), False),
+                ("⊞", "Magnetize Windows/Hút cửa sổ", "", lambda: self.snap.magnetize_all_windows(force_rearrange=True, include_maximized=True), False),
+                ("⊟", bar_lbl, "Ctrl+Alt+H", lambda: self.toggle_visibility(), False),
+                None,
+                ("⚙", "Settings/Cài đặt", "", lambda: self.open_settings_popup("overview"), False),
+                ("↻", "Check for updates/Kiểm tra cập nhật", "", lambda: self._run_manual_update_check_async(), False),
+                ("ⓘ", "About/Giới thiệu", "", lambda: self.open_settings_popup("about"), False),
+                None,
+                ("⏻", "Exit/Thoát", "", lambda: self.quit_app(), True),
+            ]
+
+            def _invoke(fn: Callable[[], None]) -> None:
+                self._close_fluent_menu()
+                self.root.after(10, fn)
+
+            for entry in items:
+                if entry is None:
+                    tk.Frame(body, bg=div_col, height=1).pack(fill="x", padx=6, pady=4)
+                    continue
+                ico_txt, lbl_txt, kbd_txt, action_fn, is_danger = entry
+                row = tk.Frame(body, bg=bg, padx=10, pady=7, cursor="hand2")
+                row.pack(fill="x", pady=1)
+                ico_lbl = tk.Label(row, text=ico_txt, bg=bg, fg=(danger_fg if is_danger else hover_fg), font=("Segoe UI Symbol", 10), width=2)
+                ico_lbl.pack(side="left", padx=(0, 6))
+                txt_lbl = tk.Label(row, text=lbl_txt, bg=bg, fg=(danger_fg if is_danger else fg), font=("Segoe UI", 9.5), anchor="w")
+                txt_lbl.pack(side="left", fill="x", expand=True)
+                kbd_lbl = None
+                if kbd_txt:
+                    kbd_lbl = tk.Label(row, text=kbd_txt, bg=bg, fg=muted, font=("Consolas", 8))
+                    kbd_lbl.pack(side="right", padx=(12, 0))
+
+                widgets = [w for w in (row, ico_lbl, txt_lbl, kbd_lbl) if w is not None]
+                h_bg = danger_hover if is_danger else hover_bg
+                h_fg = danger_fg if is_danger else hover_fg
+
+                def _on_enter(_e: Any, ws: List[Any] = widgets, nb: str = h_bg, nf: str = h_fg, tl: Any = txt_lbl) -> None:
+                    for w_item in ws:
+                        w_item.configure(bg=nb)
+                    tl.configure(fg=nf)
+
+                def _on_leave(_e: Any, ws: List[Any] = widgets, ob: str = bg, of: str = (danger_fg if is_danger else fg), tl: Any = txt_lbl) -> None:
+                    for w_item in ws:
+                        w_item.configure(bg=ob)
+                    tl.configure(fg=of)
+
+                for w_item in widgets:
+                    w_item.bind("<Enter>", _on_enter)
+                    w_item.bind("<Leave>", _on_leave)
+                    w_item.bind("<Button-1>", lambda _e, fn=action_fn: _invoke(fn))
+
+            win.bind("<Escape>", lambda _e: self._close_fluent_menu())
+            win.bind("<FocusOut>", lambda _e: self.root.after(60, self._dismiss_menu_if_unfocused))
+            win.update_idletasks()
+            mw, mh = max(276, win.winfo_reqwidth()), win.winfo_reqheight()
+            _, work = SnapGridManager.get_monitor_context_from_point(x_root, y_root)
+            pos_x = min(max(work.left + 8, x_root - (mw // 2 if from_tray else 0)), work.right - mw - 8)
+            if from_tray:
+                pos_y = max(work.top + 8, min(y_root - mh - 10, work.bottom - mh - 8))
+            else:
+                _, _, _, dpi_scale = self.get_primary_monitor_info()
+                bar_bottom = int(self.config.get("height", 28) * dpi_scale)
+                pos_y = max(y_root + 4, bar_bottom + 4)
+                if pos_y + mh > work.bottom - 8:
+                    pos_y = max(work.top + 8, work.bottom - mh - 8)
+            win.geometry(f"{mw}x{mh}+{pos_x}+{pos_y}")
+            win.focus_force()
+        except Exception as exc:
+            _log_error("fluent-menu", exc)
+            self._close_fluent_menu()
+
+    def _dismiss_menu_if_unfocused(self) -> None:
+        win = self._fluent_menu_win
+        if win is None:
             return
         try:
-            user32.AppendMenuW(hmenu, 0x0000, 1001, "Open LEHA Vortex Studio (Ctrl+Alt+V)")
-            user32.AppendMenuW(hmenu, 0x0000, 1004, "Magnetize All Windows Now")
-            user32.AppendMenuW(hmenu, 0x0000, 1002, "Hide Bar (Ctrl+Alt+H)")
-            user32.AppendMenuW(hmenu, 0x0800, 0, None)
-            user32.AppendMenuW(hmenu, 0x0000, 1003, "Exit LEHA Vortex Suite")
-            user32.SetForegroundWindow(self.appbar.hwnd)
-            _, _, _, dpi_scale = self.get_primary_monitor_info()
-            bar_bottom = int(self.config.get("height", 28) * dpi_scale)
-            menu_y = max(y_root + 4, bar_bottom + 2)
-            cmd = user32.TrackPopupMenu(hmenu, 0x0100 | 0x0002, x_root, menu_y, 0, self.appbar.hwnd, None)
-            if cmd == 1001:
-                self.open_settings_popup()
-            elif cmd == 1002:
-                self.toggle_visibility()
-            elif cmd == 1004:
-                self.snap.magnetize_all_windows(force_rearrange=True, include_maximized=True)
-            elif cmd == 1003:
-                self.quit_app()
-        finally:
-            user32.DestroyMenu(hmenu)
+            fg = user32.GetForegroundWindow()
+            h_win = user32.GetParent(win.winfo_id()) or win.winfo_id()
+            if fg != h_win and fg != win.winfo_id():
+                self._close_fluent_menu()
+        except Exception:
+            self._close_fluent_menu()
+
+    # --- Built-in Update Checker & Bilingual Update Popup ---------------
+    def get_update_status_dict(self) -> Dict[str, Any]:
+        return {
+            "name": APP_NAME,
+            "version": APP_VERSION,
+            "version_plain": APP_VERSION_PLAIN,
+            "author": APP_AUTHOR,
+            "copyright": APP_COPYRIGHT,
+            "license": APP_LICENSE,
+            "repo": GITHUB_REPO,
+            "repo_url": f"https://github.com/{GITHUB_REPO}",
+            "releases_url": f"https://github.com/{GITHUB_REPO}/releases/latest",
+            "issues_url": f"https://github.com/{GITHUB_REPO}/issues",
+            "last_checked": self.config.get("last_update_check_text", ""),
+            "latest": self._latest_update_info,
+        }
+
+    def _schedule_auto_update_check(self) -> None:
+        if not self.running:
+            return
+        if self.config.get("auto_check_updates", True):
+            last_ts = float(self.config.get("last_update_check_ts", 0) or 0)
+            if (time.time() - last_ts) >= 86400 or last_ts <= 0:
+                threading.Thread(target=self._run_auto_update_worker, daemon=True, name="vortex-updater").start()
+        self.root.after(3600_000, self._schedule_auto_update_check)
+
+    def _run_auto_update_worker(self) -> None:
+        res = self.check_for_updates_sync(manual=False)
+        if res.get("status") == "update_available":
+            rel = res.get("release") or {}
+            ver = str(rel.get("version", ""))
+            if ver and ver != str(self.config.get("skipped_update_version", "")):
+                self._post_ui(lambda r=rel: self._show_update_popup(r))
+
+    def _run_manual_update_check_async(self) -> None:
+        def _worker() -> None:
+            res = self.check_for_updates_sync(manual=True)
+            st = res.get("status")
+            if st == "update_available" and res.get("release"):
+                self._post_ui(lambda r=res["release"]: self._show_update_popup(r))
+            elif st == "up_to_date":
+                self._post_ui(lambda: self._show_info_toast(f"Up to date ({APP_VERSION})/Đang dùng bản mới nhất ({APP_VERSION})"))
+            else:
+                self._post_ui(lambda: self._show_info_toast("Unable to check updates (offline or private repo)/Không thể kiểm tra cập nhật (ngoại tuyến hoặc repo riêng tư)"))
+        threading.Thread(target=_worker, daemon=True, name="vortex-updater-manual").start()
+
+    def _fetch_json_url(self, url: str) -> Any:
+        req = urllib.request.Request(url, headers={"User-Agent": f"LEHA-Vortex-Workspace-Suite/{APP_VERSION_PLAIN}", "Accept": "application/vnd.github+json"})
+        with urllib.request.urlopen(req, timeout=5) as resp:
+            return json.loads(resp.read().decode("utf-8"))
+
+    def _fetch_text_url(self, url: str) -> str:
+        req = urllib.request.Request(url, headers={"User-Agent": f"LEHA-Vortex-Workspace-Suite/{APP_VERSION_PLAIN}"})
+        with urllib.request.urlopen(req, timeout=5) as resp:
+            return resp.read().decode("utf-8", errors="replace")
+
+    def check_for_updates_sync(self, manual: bool = False) -> Dict[str, Any]:
+        with self._update_lock:
+            now_ts = time.time()
+            now_txt = time.strftime("%d/%m/%Y %H:%M", time.localtime(now_ts))
+            try:
+                custom_url = str(self.config.get("update_json_url") or UPDATE_JSON_URL or "").strip()
+                release_info: Dict[str, Any] = {}
+                if custom_url.startswith("https://"):
+                    data = self._fetch_json_url(custom_url)
+                    ver = str(data.get("version") or "").strip()
+                    release_info = {
+                        "version": ver if ver.lower().startswith("v") else f"v{ver}",
+                        "release_date": format_release_date_dmy(data.get("releaseDate", "")),
+                        "highlights": str(data.get("highlights") or "").strip()[:600],
+                        "release_url": str(data.get("releaseUrl") or f"https://github.com/{GITHUB_REPO}/releases/latest"),
+                        "download_url": str(data.get("downloadUrl") or ""),
+                        "download_name": os.path.basename(urllib.parse.urlparse(str(data.get("downloadUrl") or "")).path) or "LEHA_Vortex_Workspace_Suite_Setup.exe",
+                        "sha256": str(data.get("sha256") or "").strip().lower(),
+                    }
+                else:
+                    api_url = f"https://api.github.com/repos/{GITHUB_REPO}/releases/latest"
+                    data = self._fetch_json_url(api_url)
+                    tag = str(data.get("tag_name") or "").strip()
+                    assets = data.get("assets") if isinstance(data.get("assets"), list) else []
+                    setup_asset = next((a for a in assets if str(a.get("name", "")).lower().endswith("setup.exe")), None)
+                    sums_asset = next((a for a in assets if str(a.get("name", "")).upper() == "SHA256SUMS.TXT"), None)
+                    expected_sha = ""
+                    if setup_asset and sums_asset and sums_asset.get("browser_download_url"):
+                        try:
+                            sums_txt = self._fetch_text_url(str(sums_asset["browser_download_url"]))
+                            expected_sha = extract_sha256_for_filename(sums_txt, str(setup_asset.get("name", ""))) or ""
+                        except Exception:
+                            expected_sha = ""
+                    body = str(data.get("body") or "").strip()
+                    short_lines = [ln.strip() for ln in body.splitlines() if ln.strip()][:6]
+                    release_info = {
+                        "version": tag if tag.lower().startswith("v") else f"v{tag}",
+                        "release_date": format_release_date_dmy(data.get("published_at", "")),
+                        "highlights": "\n".join(short_lines)[:500] or "Performance improvements and bug fixes.",
+                        "release_url": str(data.get("html_url") or f"https://github.com/{GITHUB_REPO}/releases/latest"),
+                        "download_url": str(setup_asset.get("browser_download_url", "")) if setup_asset else "",
+                        "download_name": str(setup_asset.get("name", "LEHA_Vortex_Workspace_Suite_Setup.exe")) if setup_asset else "",
+                        "sha256": expected_sha,
+                    }
+
+                self.config["last_update_check_ts"] = now_ts
+                self.config["last_update_check_text"] = now_txt
+                save_config_silent(self.config)
+
+                if release_info.get("version") and is_newer_version(APP_VERSION, release_info["version"]):
+                    self._latest_update_info = release_info
+                    return {"status": "update_available", "release": release_info, "last_checked": now_txt}
+                self._latest_update_info = None
+                return {"status": "up_to_date", "current": APP_VERSION, "last_checked": now_txt}
+            except Exception as exc:
+                if manual:
+                    _log_error("update-check-manual", exc)
+                return {"status": "error", "error": str(exc), "last_checked": self.config.get("last_update_check_text", "")}
+
+    def _show_info_toast(self, message: str) -> None:
+        try:
+            is_light = self.config.get("studio_theme") == "light"
+            bg = "#ffffff" if is_light else "#141822"
+            fg = "#0f172a" if is_light else "#f3f4f8"
+            border = "#cbd5e1" if is_light else "#2b354b"
+            toast = tk.Toplevel(self.root)
+            toast.overrideredirect(True)
+            toast.attributes("-topmost", True)
+            toast.configure(bg=border)
+            inner = tk.Frame(toast, bg=bg, padx=14, pady=10)
+            inner.pack(padx=1, pady=1)
+            tk.Label(inner, text=message, bg=bg, fg=fg, font=("Segoe UI", 9.5, "bold")).pack()
+            toast.update_idletasks()
+            x = max(0, toast.winfo_screenwidth() - toast.winfo_reqwidth() - 24)
+            y = max(0, toast.winfo_screenheight() - toast.winfo_reqheight() - 56)
+            toast.geometry(f"+{x}+{y}")
+            toast.after(3200, toast.destroy)
+        except Exception:
+            pass
+
+    def _close_update_popup(self) -> None:
+        win = self._update_popup_win
+        self._update_popup_win = None
+        if win is not None:
+            try:
+                win.destroy()
+            except Exception:
+                pass
+
+    def _show_update_popup(self, release: Dict[str, Any]) -> None:
+        self._close_update_popup()
+        try:
+            is_light = self.config.get("studio_theme") == "light"
+            bg = "#ffffff" if is_light else "#141822"
+            card_bg = "#f8fafc" if is_light else "#0f121a"
+            fg = "#0f172a" if is_light else "#f3f4f8"
+            muted = "#64748b" if is_light else "#878ea3"
+            accent = "#0070f3" if is_light else "#2b8cff"
+            border = "#cbd5e1" if is_light else "#2b354b"
+
+            win = tk.Toplevel(self.root)
+            self._update_popup_win = win
+            win.title(f"{APP_NAME} — Update/Cập nhật")
+            win.attributes("-topmost", True)
+            win.resizable(False, False)
+            win.configure(bg=bg)
+            ico = ensure_app_icon()
+            if os.path.exists(ico):
+                try:
+                    win.iconbitmap(ico)
+                except Exception:
+                    pass
+
+            wrap = tk.Frame(win, bg=bg, padx=22, pady=18)
+            wrap.pack(fill="both", expand=True)
+
+            ver = str(release.get("version", ""))
+            rdate = str(release.get("release_date", ""))
+            meta = f"{APP_VERSION} → {ver}" + (f" · {rdate}" if rdate else "")
+
+            tk.Label(wrap, text="Update Available/Có bản cập nhật mới", bg=bg, fg=fg, font=("Segoe UI", 13, "bold"), anchor="w").pack(fill="x")
+            tk.Label(wrap, text=meta, bg=bg, fg=accent, font=("Segoe UI", 10, "bold"), anchor="w").pack(fill="x", pady=(3, 10))
+
+            box = tk.Frame(wrap, bg=card_bg, highlightbackground=border, highlightthickness=1, padx=12, pady=10)
+            box.pack(fill="x", pady=(0, 14))
+            highlights = str(release.get("highlights") or "Bug fixes and performance improvements.")
+            tk.Label(box, text=highlights, bg=card_bg, fg=fg, font=("Segoe UI", 9.5), justify="left", anchor="w", wraplength=410).pack(fill="x")
+
+            status_lbl = tk.Label(wrap, text="", bg=bg, fg=muted, font=("Segoe UI", 9), anchor="w")
+            status_lbl.pack(fill="x", pady=(0, 8))
+
+            btn_bar = tk.Frame(wrap, bg=bg)
+            btn_bar.pack(fill="x")
+
+            def _do_skip() -> None:
+                self.config["skipped_update_version"] = ver
+                save_config_silent(self.config)
+                self._close_update_popup()
+
+            def _do_update() -> None:
+                dl_url = str(release.get("download_url") or "")
+                sha_expected = str(release.get("sha256") or "")
+                rel_url = str(release.get("release_url") or f"https://github.com/{GITHUB_REPO}/releases/latest")
+                if dl_url.startswith("https://") and len(sha_expected) == 64:
+                    status_lbl.configure(text="Downloading & verifying SHA256.../Đang tải xuống và xác minh SHA256...")
+                    def _dl_worker() -> None:
+                        try:
+                            dl_name = str(release.get("download_name") or "LEHA_Vortex_Workspace_Suite_Setup.exe")
+                            dest = os.path.join(tempfile.gettempdir(), dl_name)
+                            req = urllib.request.Request(dl_url, headers={"User-Agent": f"LEHA-Vortex-Workspace-Suite/{APP_VERSION_PLAIN}"})
+                            with urllib.request.urlopen(req, timeout=30) as resp, open(dest, "wb") as out_f:
+                                shutil.copyfileobj(resp, out_f)
+                            actual = compute_sha256_file(dest)
+                            if actual != sha_expected.lower():
+                                try:
+                                    os.remove(dest)
+                                except Exception:
+                                    pass
+                                self._post_ui(lambda: status_lbl.configure(text="SHA256 mismatch! Opening GitHub instead.../Sai mã SHA256! Đang mở GitHub..."))
+                                webbrowser.open(rel_url)
+                                return
+                            def _confirm_install() -> None:
+                                from tkinter import messagebox
+                                ok_go = messagebox.askyesno(
+                                    "Confirm Install/Xác nhận cài đặt",
+                                    f"Verified installer SHA256 for {ver}.\nInstall now and restart {APP_NAME}?\n\nĐã xác minh SHA256 cho bản {ver}.\nCài đặt ngay và khởi động lại ứng dụng?",
+                                    parent=win,
+                                )
+                                if ok_go:
+                                    self._close_update_popup()
+                                    subprocess.Popen([dest], creationflags=0x00000008, close_fds=True)
+                                    self.quit_app()
+                            self._post_ui(_confirm_install)
+                        except Exception as exc:
+                            _log_error("update-download", exc)
+                            self._post_ui(lambda: status_lbl.configure(text="Download failed. Opening GitHub.../Tải thất bại. Đang mở trang GitHub..."))
+                            webbrowser.open(rel_url)
+                    threading.Thread(target=_dl_worker, daemon=True).start()
+                else:
+                    webbrowser.open(rel_url)
+                    self._close_update_popup()
+
+            tk.Button(btn_bar, text="Update now/Cập nhật ngay", command=_do_update, bg=accent, fg="#ffffff", relief="flat", font=("Segoe UI", 9.5, "bold"), padx=12, pady=6, cursor="hand2").pack(side="right")
+            tk.Button(btn_bar, text="Later/Để sau", command=self._close_update_popup, bg=card_bg, fg=fg, relief="flat", font=("Segoe UI", 9.5), padx=10, pady=6, cursor="hand2").pack(side="right", padx=(0, 8))
+            tk.Button(btn_bar, text="Skip this version/Bỏ qua phiên bản này", command=_do_skip, bg=bg, fg=muted, relief="flat", font=("Segoe UI", 9), padx=6, pady=6, cursor="hand2").pack(side="left")
+
+            win.bind("<Escape>", lambda _e: self._close_update_popup())
+            win.protocol("WM_DELETE_WINDOW", self._close_update_popup)
+            win.update_idletasks()
+            x = max(0, (win.winfo_screenwidth() - win.winfo_reqwidth()) // 2)
+            y = max(0, (win.winfo_screenheight() - win.winfo_reqheight()) // 2)
+            win.geometry(f"+{x}+{y}")
+            win.focus_force()
+        except Exception as exc:
+            _log_error("update-popup", exc)
+            self._close_update_popup()
 
     def start_local_studio_server(self) -> None:
         server = HTTPServer(("127.0.0.1", 0), StudioRequestHandler)
@@ -2719,11 +3157,6 @@ class LehaVortexSuite:
                                 self._post_ui(self.wtop.toggle_ghost_mode)
                                 return 1
 
-                    if not ctrl and not alt and not shift and not win:
-                        if vk in (0x78, 0x79) and mods.get("quick_shell", True):  # F9 user, F10 admin
-                            threading.Thread(target=launch_powershell, args=(vk == 0x79, self.config.get("shell_use_wt", True)), daemon=True).start()
-                            return 1
-
             except Exception as exc:
                 _log_error("kb-hook", exc)
             return user32.CallNextHookEx(None, nCode, wParam, lParam)
@@ -2792,8 +3225,8 @@ class LehaVortexSuite:
             items.append((num, f"{name} · {cnt}" if cnt > 0 else name))
         return curr_num, tuple(items)
 
-    def open_settings_popup(self) -> None:
-        url = f"http://127.0.0.1:{self.studio_port}/"
+    def open_settings_popup(self, tab: str = "") -> None:
+        url = f"http://127.0.0.1:{self.studio_port}/" + (f"#{tab}" if tab else "")
         edge_paths = [
             r"C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe",
             r"C:\Program Files\Microsoft\Edge\Application\msedge.exe",
@@ -3115,6 +3548,9 @@ class LehaVortexSuite:
             self.wtop.restore_all_windows()
         except Exception:
             pass
+        self._close_fluent_menu()
+        self._close_update_popup()
+        self.appbar.remove_tray_icon()
         self.appbar.hide()
         self.root.after(80, self.root.destroy)
 
