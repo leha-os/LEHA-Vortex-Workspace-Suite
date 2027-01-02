@@ -1,5 +1,5 @@
 """
-LEHA Vortex Workspace Suite — Core Pure-Python Logic Module (v1.3.18)
+LEHA Vortex Workspace Suite — Core Pure-Python Logic Module (v1.3.19)
 Platform-independent helpers for hotkeys, semantic versioning, update verification,
 and WindowTop Z-order/occlusion border rules.
 
@@ -15,8 +15,8 @@ from datetime import datetime
 from typing import Any, Dict, List, Optional, Sequence, Tuple
 
 APP_NAME = "LEHA Vortex Workspace Suite"
-APP_VERSION = "v1.3.18"
-APP_VERSION_PLAIN = "1.3.18"
+APP_VERSION = "v1.3.19"
+APP_VERSION_PLAIN = "1.3.19"
 APP_AUTHOR = "by LEHA"
 APP_COPYRIGHT = "Copyright © 2026 Le Ha"
 APP_LICENSE = "Apache License 2.0"
@@ -112,7 +112,7 @@ def match_slot_hotkey(
 
 
 def parse_semver(version_str: Any) -> Optional[Tuple[int, ...]]:
-    """Parse semantic version strings like 'v1.3.18' or '1.3.18.0' into integer tuples."""
+    """Parse semantic version strings like 'v1.3.19' or '1.3.19.0' into integer tuples."""
     if not isinstance(version_str, str):
         return None
     cleaned = version_str.strip()
@@ -257,3 +257,20 @@ def sanitize_legacy_config(cfg: Dict[str, Any]) -> Dict[str, Any]:
     for key in OBSOLETE_CONFIG_KEYS:
         cfg.pop(key, None)
     return cfg
+
+
+def clamp_border_radius(radius: Any, width: int, height: int, max_radius: int = 24) -> int:
+    """Clamp WindowTop pin border corner radius safely for a given window size."""
+    try:
+        val = int(radius)
+    except Exception:
+        val = 10
+    val = max(0, min(max_radius, val))
+    limit = max(0, (min(width, height) // 2) - 2)
+    return min(val, limit)
+
+
+def point_in_rect(x: int, y: int, rect: Tuple[int, int, int, int]) -> bool:
+    """True when (x, y) lies inside (left, top, right, bottom)."""
+    left, top, right, bottom = rect
+    return left <= x < right and top <= y < bottom

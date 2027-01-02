@@ -78,11 +78,11 @@ class TestVortexCore(unittest.TestCase):
         self.assertFalse(show)
 
     def test_semver_comparison(self) -> None:
-        self.assertEqual(vc.parse_semver("v1.3.18"), (1, 3, 18))
-        self.assertTrue(vc.is_newer_version("v1.3.18", "v1.3.19"))
-        self.assertTrue(vc.is_newer_version("1.3.18", "v2.0.0"))
-        self.assertFalse(vc.is_newer_version("v1.3.18", "v1.3.18"))
-        self.assertFalse(vc.is_newer_version("v1.3.18", "v1.3.17"))
+        self.assertEqual(vc.parse_semver("v1.3.19"), (1, 3, 19))
+        self.assertTrue(vc.is_newer_version("v1.3.19", "v1.3.20"))
+        self.assertTrue(vc.is_newer_version("1.3.19", "v2.0.0"))
+        self.assertFalse(vc.is_newer_version("v1.3.19", "v1.3.19"))
+        self.assertFalse(vc.is_newer_version("v1.3.19", "v1.3.18"))
 
     def test_date_formatting_dmy(self) -> None:
         self.assertEqual(vc.format_release_date_dmy("2027-01-01T08:30:00Z"), "01/01/2027")
@@ -91,8 +91,8 @@ class TestVortexCore(unittest.TestCase):
 
     def test_sha256_extraction_and_file_hash(self) -> None:
         fake_hash = hashlib.sha256(b"leha-vortex-test").hexdigest()
-        sums = f"{fake_hash}  LEHA_Vortex_Workspace_Suite_v1.3.18_Setup.exe\n"
-        self.assertEqual(vc.extract_sha256_for_filename(sums, "LEHA_Vortex_Workspace_Suite_v1.3.18_Setup.exe"), fake_hash)
+        sums = f"{fake_hash}  LEHA_Vortex_Workspace_Suite_v1.3.19_Setup.exe\n"
+        self.assertEqual(vc.extract_sha256_for_filename(sums, "LEHA_Vortex_Workspace_Suite_v1.3.19_Setup.exe"), fake_hash)
         with tempfile.NamedTemporaryFile(delete=False) as tf:
             tf.write(b"leha-vortex-test")
             tmp_path = tf.name
@@ -125,6 +125,21 @@ class TestVortexCore(unittest.TestCase):
         self.assertNotIn("screenshot_hotkey", cleaned)
         self.assertNotIn("batch_enabled", cleaned)
         self.assertTrue(cleaned["aot_show_border"])
+
+    def test_clamp_border_radius(self) -> None:
+        self.assertEqual(vc.clamp_border_radius(10, 800, 600), 10)
+        self.assertEqual(vc.clamp_border_radius(-5, 800, 600), 0)
+        self.assertEqual(vc.clamp_border_radius(40, 800, 600), 24)
+        self.assertEqual(vc.clamp_border_radius(20, 30, 30), 13)
+        self.assertEqual(vc.clamp_border_radius("bad", 800, 600), 10)
+
+    def test_point_in_rect(self) -> None:
+        rect = (100, 50, 380, 320)
+        self.assertTrue(vc.point_in_rect(100, 50, rect))
+        self.assertTrue(vc.point_in_rect(250, 200, rect))
+        self.assertFalse(vc.point_in_rect(99, 50, rect))
+        self.assertFalse(vc.point_in_rect(380, 200, rect))
+        self.assertFalse(vc.point_in_rect(200, 320, rect))
 
 
 if __name__ == "__main__":

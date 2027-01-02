@@ -49,7 +49,7 @@
 
 ## Overview
 
-**LEHA Vortex Workspace Suite** (`v1.3.18`, by LEHA) is a fast, offline-first Windows 10/11 workspace engine built on pure 64-bit Win32 APIs (`ctypes`, GDI+ DIBSection, DWM, and Shell COM). It unifies three lean desktop productivity engines behind a modern bilingual (`EN/VI`) Retina Studio interface and a custom Windows 11 Fluent system tray popup—with zero telemetry and persistent AppData settings.
+**LEHA Vortex Workspace Suite** (`v1.3.19`, by LEHA) is a fast, offline-first Windows 10/11 workspace engine built on pure 64-bit Win32 APIs (`ctypes`, GDI+ DIBSection, DWM, and Shell COM). It unifies three lean desktop productivity engines behind a modern bilingual (`EN/VI`) Retina Studio interface and a custom Windows 11 Fluent system tray popup—with zero telemetry and persistent AppData settings.
 
 ---
 
@@ -63,8 +63,8 @@
 
 - 🧭 **Desktop Bar PRO (120FPS Win32 AppBar):** Zero-flicker layered AppBar with direct COM virtual desktop switching (`IVirtualDesktopManagerInternal`), live per-desktop window count badges, auto-fit pills for 10+ desktops, 6 curated color presets, and an active **Zero-Overlap Guard** (`ABN_POSCHANGED`, `TaskbarCreated`, work-area watchdog).
 - 🧲 **Magnetic FancyZones & Universal Magnet Mode:** 6 customizable layout slots (`Alt+1`–`Alt+6`) scoped per virtual desktop and per monitor, 2–4 zone magnetic merging, **Sticky-Edge Coupled Neighbor Resize**, visual Split/Draw Layout Editor, and Dual-Engine drag detection for Electron, Chromium, UWP, and custom-titlebar apps—while respecting maximized windows.
-- 📌 **WindowTop Pro (Z-Order Accurate Pin Border):** Pin any window Always-On-Top (`Alt+T`) with a toggleable DWM-accurate border strictly anchored immediately above its target window (`GW_HWNDPREV`) with virtual-desktop and occlusion checks so borders never leak onto unrelated windows. Includes live opacity control (`Alt+Shift+Up` and `Alt+Shift+Down`) and Ghost Click-Through Mode (`Alt+G`).
-- 🎨 **Modern Fluent System Tray & Bilingual Studio UI:** Custom Windows 11 Fluent Dark/Light popup menu on both the System Tray icon and Desktop Bar PRO, plus a local Retina Studio UI (`Ctrl+Alt+V`) supporting `Bilingual/Song ngữ` (`EN/VI`), `English`, and `Tiếng Việt`.
+- 📌 **WindowTop Pro (Z-Order Accurate Pin Border):** Pin any window Always-On-Top (`Alt+T`) with a pure Win32 anti-aliased **custom-rounded border** (`0px`–`24px` radius) strictly anchored immediately above its target window (`GW_HWNDPREV`) with virtual-desktop and occlusion checks so borders never leak onto unrelated windows. Includes live opacity control (`Alt+Shift+Up` and `Alt+Shift+Down`) and Ghost Click-Through Mode (`Alt+G`).
+- 🎨 **Modern Fluent System Tray & Bilingual Studio UI:** Custom Windows 11 Fluent Dark/Light popup menu on both Desktop Bar PRO and the toggleable System Tray icon, plus a compact Studio UI (`Ctrl+Alt+V`) featuring live Desktop Bar and WindowTop previews, inline layout hotkey rebinding, and `Bilingual/Song ngữ` (`EN/VI`), `English`, and `Tiếng Việt` modes.
 - 🔄 **Built-In Update Checker & Settings Backup:** Asynchronous startup update check (5s after launch, every 24h) with bilingual update popup, SHA256 verification before installing downloaded setups, `%APPDATA%` persistence across updates, and one-click JSON backup/restore.
 
 ---
@@ -72,7 +72,7 @@
 ## Screenshots
 
 > [!NOTE]
-> **Real Windows Screenshots Status:** Real runtime screenshots of `v1.3.18` (Studio Dark/Light, Fluent Tray Popup, Desktop Bar PRO, About & Update Popup) are **pending real Windows capture** because this package was assembled in a headless Linux build environment that cannot execute Win32 GUI windows. Once captured on Windows 10/11, place numbered captures under `docs/screenshots/` (`01-studio-dark.png`, `02-studio-light.png`, `03-fancyzones.png`, `04-about-updates.png`, `05-fluent-tray.png`).
+> **Real Windows Screenshots Status:** Real runtime screenshots of `v1.3.19` (Studio Dark/Light, Fluent Tray Popup, Desktop Bar PRO, About & Update Popup) are **pending real Windows capture** because this package was assembled in a headless Linux build environment that cannot execute Win32 GUI windows. Once captured on Windows 10/11, place numbered captures under `docs/screenshots/` (`01-studio-dark.png`, `02-studio-light.png`, `03-fancyzones.png`, `04-about-updates.png`, `05-fluent-tray.png`).
 >
 > Below is the project's vector shortcut reference diagram (`docs/assets/shortcuts-cheatsheet.svg`).
 
@@ -105,7 +105,7 @@
 
 ## Download & Installation
 
-1. Open [**Latest Release**](https://github.com/leha-os/LEHA-Vortex-Workspace-Suite/releases/latest) and download **`LEHA_Vortex_Workspace_Suite_v1.3.18_Setup.exe`**.
+1. Open [**Latest Release**](https://github.com/leha-os/LEHA-Vortex-Workspace-Suite/releases/latest) and download **`LEHA_Vortex_Workspace_Suite_v1.3.19_Setup.exe`**.
 2. *(Optional)* Verify the file hash against **`SHA256SUMS.txt`** from the same release.
 3. Run the installer (per-user install, no Administrator rights required; creates Start Menu, optional Desktop shortcut, Windows Startup, and clean Uninstall entry).
 4. Launch **LEHA Vortex Workspace Suite** and press <kbd>Ctrl</kbd>+<kbd>Alt</kbd>+<kbd>V</kbd> (or right-click the System Tray icon) to customize your workspace.
@@ -114,7 +114,7 @@
 
 ## Portable Use
 
-Download **`LEHA_Vortex_Workspace_Suite_v1.3.18_Portable.zip`** from [**Releases**](https://github.com/leha-os/LEHA-Vortex-Workspace-Suite/releases/latest), extract it anywhere, and run **`LEHA_Vortex_Workspace_Suite.exe`** directly. Settings are still safely stored in `%APPDATA%\LEHA Vortex Workspace Suite\config.json`.
+Download **`LEHA_Vortex_Workspace_Suite_v1.3.19_Portable.zip`** from [**Releases**](https://github.com/leha-os/LEHA-Vortex-Workspace-Suite/releases/latest), extract it anywhere, and run **`LEHA_Vortex_Workspace_Suite.exe`** directly. Settings are still safely stored in `%APPDATA%\LEHA Vortex Workspace Suite\config.json`.
 
 ---
 
@@ -137,7 +137,7 @@ Download **`LEHA_Vortex_Workspace_Suite_v1.3.18_Portable.zip`** from [**Releases
 
 ## One-Command Release
 
-After unzipping this project on Windows with Git and GitHub CLI (`gh auth login`), run one command in PowerShell to verify, push, tag `v1.3.18`, trigger GitHub Actions, verify SHA256, and download the finished Setup EXE:
+After unzipping this project on Windows with Git and GitHub CLI (`gh auth login`), run one command in PowerShell to verify, push, tag `v1.3.19`, trigger GitHub Actions, verify SHA256, and download the finished Setup EXE:
 
 ```powershell
 powershell -ExecutionPolicy Bypass -File .\RELEASE_ONE_CLICK.ps1
@@ -179,7 +179,7 @@ python -m pip install --upgrade pip pillow comtypes pyinstaller
 ├── studio_ui.html                      # Local Retina Studio control UI (Bilingual EN/VI, Dark/Light)
 ├── app_icon.ico                        # Multi-resolution Windows icon
 ├── vortex.manifest                     # Per-Monitor V2 DPI & Windows 10/11 manifest
-├── version_info.txt                    # Windows PE version metadata (1.3.18.0)
+├── version_info.txt                    # Windows PE version metadata (1.3.19.0)
 ├── installer.iss                       # Inno Setup 6 installer script
 ├── BUILD_AND_SIGN.ps1                  # Local PyInstaller + optional external Authenticode signing
 ├── RELEASE_ONE_CLICK.ps1               # One-command GitHub push, tag, Actions watch & verified Setup download

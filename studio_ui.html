@@ -6,325 +6,208 @@
 <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0%25' stop-color='%230a84ff'/%3E%3Cstop offset='100%25' stop-color='%2338bdf8'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='64' height='64' rx='16' fill='url(%23g)'/%3E%3Crect x='14' y='26' width='36' height='12' rx='6' fill='%23ffffff'/%3E%3C/svg%3E">
 <style>
   :root{
-    --bg:#0b0d13;
-    --sidebar:#0f121a;
-    --card:#141822;
-    --card-hover:#181d2a;
+    --bg:#0b0e14;
+    --sidebar:#0f131c;
+    --card:#141925;
+    --card-2:#101520;
     --border:rgba(255,255,255,0.075);
-    --border-strong:rgba(255,255,255,0.13);
-    --text:#f3f4f8;
-    --text-2:#c7ccd9;
-    --muted:#878ea3;
+    --border-strong:rgba(255,255,255,0.14);
+    --text:#f3f5fa;
+    --text-2:#c7cede;
+    --muted:#858da3;
     --accent:#2b8cff;
     --accent-2:#38bdf8;
     --accent-soft:rgba(43,140,255,0.14);
     --accent-ring:rgba(56,189,248,0.34);
-    --ctrl-bg:#1b2030;
-    --ctrl-hover:#232a3e;
+    --ctrl:#1b2131;
     --green:#22c55e;
     --green-soft:rgba(34,197,94,0.14);
-    --shadow:0 10px 30px rgba(0,0,0,0.36);
-    --shadow-sm:0 2px 8px rgba(0,0,0,0.22);
+    --shadow:0 8px 26px rgba(0,0,0,0.34);
+    --shadow-sm:0 2px 6px rgba(0,0,0,0.22);
   }
   body.light{
-    --bg:#f3f5f9;
+    --bg:#f2f5fa;
     --sidebar:#ffffff;
     --card:#ffffff;
-    --card-hover:#f8fafc;
+    --card-2:#f8fafc;
     --border:rgba(15,23,42,0.08);
-    --border-strong:rgba(15,23,42,0.15);
+    --border-strong:rgba(15,23,42,0.16);
     --text:#0f172a;
     --text-2:#334155;
     --muted:#64748b;
     --accent:#0070f3;
     --accent-2:#0284c7;
     --accent-soft:rgba(0,112,243,0.10);
-    --accent-ring:rgba(0,112,243,0.28);
-    --ctrl-bg:#eef2f7;
-    --ctrl-hover:#e2e8f0;
+    --accent-ring:rgba(0,112,243,0.26);
+    --ctrl:#edf1f7;
     --green:#16a34a;
     --green-soft:rgba(22,163,74,0.12);
-    --shadow:0 6px 22px rgba(15,23,42,0.06);
+    --shadow:0 4px 18px rgba(15,23,42,0.06);
     --shadow-sm:0 1px 4px rgba(15,23,42,0.06);
   }
   *{box-sizing:border-box;margin:0;padding:0;font-family:-apple-system,BlinkMacSystemFont,'SF Pro Text','Segoe UI Variable Text','Segoe UI',system-ui,sans-serif;-webkit-font-smoothing:antialiased;text-rendering:optimizeLegibility;user-select:none}
-  html,body{height:100%;overflow:hidden;background:var(--bg);color:var(--text);transition:background 0.2s ease,color 0.2s ease}
+  html,body{height:100%;overflow:hidden;background:var(--bg);color:var(--text);transition:background 0.18s,color 0.18s}
   body{display:flex}
 
   /* Sidebar */
-  .sidebar{
-    width:248px;background:var(--sidebar);border-right:1px solid var(--border);
-    padding:20px 14px 16px;display:flex;flex-direction:column;gap:4px;flex-shrink:0;
-  }
-  .brand{
-    display:flex;align-items:center;gap:12px;padding:4px 8px 18px;
-    border-bottom:1px solid var(--border);margin-bottom:12px;
-  }
-  .app-icon{
-    width:38px;height:38px;border-radius:11px;
-    background:linear-gradient(135deg,#0a84ff,#38bdf8);
-    display:flex;align-items:center;justify-content:center;
-    box-shadow:0 6px 16px rgba(10,132,255,0.34),inset 0 1px 0 rgba(255,255,255,0.35);
-    flex-shrink:0;
-  }
-  .app-icon span{width:20px;height:7px;border-radius:99px;background:#fff;display:block}
-  .brand-meta h1{font-size:14.5px;font-weight:700;letter-spacing:-0.25px;line-height:1.2}
+  .sidebar{width:234px;background:var(--sidebar);border-right:1px solid var(--border);padding:18px 12px 14px;display:flex;flex-direction:column;gap:4px;flex-shrink:0}
+  .brand{display:flex;align-items:center;gap:11px;padding:4px 8px 16px;border-bottom:1px solid var(--border);margin-bottom:10px}
+  .app-icon{width:36px;height:36px;border-radius:10px;background:linear-gradient(135deg,#0a84ff,#38bdf8);display:flex;align-items:center;justify-content:center;box-shadow:0 5px 14px rgba(10,132,255,0.34),inset 0 1px 0 rgba(255,255,255,0.35);flex-shrink:0}
+  .app-icon span{width:19px;height:6.5px;border-radius:99px;background:#fff;display:block}
+  .brand h1{font-size:14px;font-weight:700;letter-spacing:-0.25px}
   .brand-sub{display:flex;align-items:center;gap:6px;margin-top:3px}
-  .ver-pill{
-    font-size:10.5px;font-weight:700;color:var(--accent-2);
-    background:var(--accent-soft);padding:1.5px 6px;border-radius:99px;letter-spacing:0.2px;
-  }
-  .brand-author{font-size:11px;color:var(--muted)}
+  .ver-pill{font-size:10px;font-weight:700;color:var(--accent-2);background:var(--accent-soft);padding:1.5px 6px;border-radius:99px}
+  .brand-author{font-size:10.5px;color:var(--muted)}
 
-  .nav-group-lbl{
-    font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:1.1px;
-    color:var(--muted);padding:4px 12px 6px;opacity:0.8;
-  }
-  .nav-btn{
-    display:flex;align-items:center;gap:11px;padding:9.5px 12px;border-radius:10px;
-    font-size:13px;font-weight:500;color:var(--muted);cursor:pointer;
-    transition:all 0.16s ease;position:relative;border:1px solid transparent;
-  }
-  .nav-btn svg{width:17px;height:17px;flex-shrink:0;opacity:0.78;transition:opacity 0.15s}
+  .nav-btn{display:flex;align-items:center;gap:10px;padding:9px 11px;border-radius:9.5px;font-size:12.5px;font-weight:500;color:var(--muted);cursor:pointer;transition:all 0.14s;border:1px solid transparent}
+  .nav-btn svg{width:16px;height:16px;flex-shrink:0;opacity:0.78}
   .nav-btn:hover{color:var(--text);background:rgba(128,128,128,0.07)}
   .nav-btn:hover svg{opacity:1}
-  .nav-btn.active{
-    background:var(--accent-soft);color:var(--accent);font-weight:600;
-    border-color:rgba(56,189,248,0.18);
-  }
+  .nav-btn.active{background:var(--accent-soft);color:var(--accent);font-weight:600;border-color:rgba(56,189,248,0.18)}
   .nav-btn.active svg{opacity:1;color:var(--accent)}
 
-  .sidebar-footer{
-    margin-top:auto;padding-top:14px;border-top:1px solid var(--border);
-    display:flex;flex-direction:column;gap:10px;
-  }
-  .engine-status{
-    display:flex;align-items:center;gap:8px;padding:8px 11px;border-radius:10px;
-    background:var(--green-soft);border:1px solid rgba(34,197,94,0.22);
-    font-size:11.5px;font-weight:600;color:var(--green);
-  }
-  .pulse-dot{
-    width:7px;height:7px;border-radius:50%;background:var(--green);
-    box-shadow:0 0 0 3px rgba(34,197,94,0.24);flex-shrink:0;
-  }
-  .license-box{padding:0 6px;font-size:10.5px;color:var(--muted);line-height:1.5;opacity:0.85}
+  .sidebar-footer{margin-top:auto;padding-top:12px;border-top:1px solid var(--border);display:flex;flex-direction:column;gap:8px}
+  .status-chip{display:flex;align-items:center;gap:8px;padding:7px 10px;border-radius:9px;background:var(--green-soft);border:1px solid rgba(34,197,94,0.22);font-size:11px;font-weight:600;color:var(--green)}
+  .pulse-dot{width:7px;height:7px;border-radius:50%;background:var(--green);box-shadow:0 0 0 3px rgba(34,197,94,0.22);flex-shrink:0}
+  .license-box{padding:0 6px;font-size:10.5px;color:var(--muted);line-height:1.45;opacity:0.85}
 
-  /* Main Area */
+  /* Main */
   .main{flex:1;display:flex;flex-direction:column;min-width:0;height:100%}
-  .topbar{
-    height:62px;padding:0 28px;border-bottom:1px solid var(--border);
-    display:flex;justify-content:space-between;align-items:center;flex-shrink:0;
-    background:var(--bg);
-  }
-  .topbar-left{display:flex;flex-direction:column;gap:2px}
-  .topbar h2{font-size:17px;font-weight:700;letter-spacing:-0.35px}
-  .topbar-sub{font-size:12px;color:var(--muted)}
-  .top-actions{display:flex;gap:10px;align-items:center}
+  .topbar{height:58px;padding:0 24px;border-bottom:1px solid var(--border);display:flex;justify-content:space-between;align-items:center;flex-shrink:0;background:var(--bg)}
+  .topbar h2{font-size:16px;font-weight:700;letter-spacing:-0.3px}
+  .topbar-sub{font-size:11.5px;color:var(--muted);margin-top:1px}
+  .top-actions{display:flex;gap:8px;align-items:center}
 
-  .scroller{flex:1;overflow-y:auto;overflow-x:hidden;padding:24px 28px 44px;scroll-behavior:smooth}
-  .scroller::-webkit-scrollbar{width:7px}
+  .scroller{flex:1;overflow-y:auto;overflow-x:hidden;padding:18px 24px 36px;scroll-behavior:smooth}
+  .scroller::-webkit-scrollbar{width:6px}
   .scroller::-webkit-scrollbar-track{background:transparent}
   .scroller::-webkit-scrollbar-thumb{background:rgba(130,138,160,0.28);border-radius:99px}
-  .scroller::-webkit-scrollbar-thumb:hover{background:rgba(130,138,160,0.52)}
 
-  .content-wrap{max-width:920px;margin:0 auto;width:100%}
-  .page{display:none;flex-direction:column;gap:18px}
-  .page.active{display:flex;animation:fadeSlide 0.18s ease}
-  @keyframes fadeSlide{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:translateY(0)}}
+  .content-wrap{max-width:880px;margin:0 auto;width:100%}
+  .page{display:none;flex-direction:column;gap:14px}
+  .page.active{display:flex;animation:fadeIn 0.16s ease}
+  @keyframes fadeIn{from{opacity:0;transform:translateY(3px)}to{opacity:1;transform:translateY(0)}}
 
-  /* Cards & Rows */
-  .card{
-    background:var(--card);border:1px solid var(--border);border-radius:16px;
-    padding:18px 20px;display:flex;flex-direction:column;box-shadow:var(--shadow);
-  }
-  .card-top{
-    display:flex;justify-content:space-between;align-items:center;gap:12px;
-    margin-bottom:14px;
-  }
-  .card-hdr{
-    font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:0.9px;color:var(--muted);
-  }
-  .card-sub{font-size:12px;color:var(--muted);margin-top:3px;line-height:1.4}
+  /* Cards & Compact Rows */
+  .card{background:var(--card);border:1px solid var(--border);border-radius:14px;padding:15px 18px;display:flex;flex-direction:column;gap:12px;box-shadow:var(--shadow)}
+  .card-top{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
+  .card-hdr{font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:0.85px;color:var(--muted)}
+  .card-sub{font-size:11.5px;color:var(--muted);margin-top:2px;line-height:1.35}
 
   .row-list{display:flex;flex-direction:column}
-  .row{
-    display:flex;justify-content:space-between;align-items:center;gap:18px;
-    padding:12px 0;border-top:1px solid var(--border);
-  }
-  .row:first-child{border-top:none;padding-top:2px}
-  .row:last-child{padding-bottom:2px}
-  .row-main{display:flex;align-items:center;gap:12px;min-width:0}
-  .row-ico{
-    width:34px;height:34px;border-radius:9px;display:flex;align-items:center;justify-content:center;
-    background:var(--ctrl-bg);border:1px solid var(--border);color:var(--accent-2);flex-shrink:0;
-  }
-  .row-ico svg{width:16px;height:16px}
+  .row{display:flex;justify-content:space-between;align-items:center;gap:14px;padding:10px 0;border-top:1px solid var(--border)}
+  .row:first-child{border-top:none;padding-top:0}
+  .row:last-child{padding-bottom:0}
+  .row-main{display:flex;align-items:center;gap:11px;min-width:0}
+  .row-ico{width:32px;height:32px;border-radius:8.5px;display:flex;align-items:center;justify-content:center;background:var(--ctrl);border:1px solid var(--border);flex-shrink:0}
+  .row-ico svg{width:15px;height:15px}
+  .row-ico.blue{color:#38bdf8;background:rgba(14,165,233,0.12);border-color:rgba(14,165,233,0.22)}
   .row-ico.mint{color:#34d399;background:rgba(16,185,129,0.12);border-color:rgba(16,185,129,0.22)}
   .row-ico.amber{color:#fbbf24;background:rgba(245,158,11,0.12);border-color:rgba(245,158,11,0.22)}
-  .row-ico.purple{color:#c084fc;background:rgba(168,85,247,0.12);border-color:rgba(168,85,247,0.22)}
-  .row-ico.blue{color:#38bdf8;background:rgba(14,165,233,0.12);border-color:rgba(14,165,233,0.22)}
+  .row-title{font-size:13px;font-weight:600;color:var(--text)}
+  .row-desc{font-size:11.5px;color:var(--muted);margin-top:2px;line-height:1.35}
+  .row-ctrl{display:flex;align-items:center;gap:8px;flex-shrink:0;flex-wrap:wrap;justify-content:flex-end}
 
-  .row-title{font-size:13.5px;font-weight:600;letter-spacing:-0.1px;color:var(--text)}
-  .row-desc{font-size:12px;color:var(--muted);margin-top:2px;line-height:1.4}
-  .row-ctrl{display:flex;align-items:center;gap:10px;flex-shrink:0;flex-wrap:wrap;justify-content:flex-end}
+  /* 2-Column Compact Setting Grids */
+  .grid-2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+  .ctrl-tile{display:flex;justify-content:space-between;align-items:center;gap:10px;background:var(--card-2);border:1px solid var(--border);border-radius:10px;padding:10px 12px}
+  .ctrl-tile-stack{display:flex;flex-direction:column;gap:8px;background:var(--card-2);border:1px solid var(--border);border-radius:10px;padding:10px 12px}
+  .tile-head{display:flex;justify-content:space-between;align-items:center;gap:8px}
+  .tile-lbl{font-size:12px;font-weight:600;color:var(--text-2)}
 
-  /* Tactile Keycaps */
-  .kbd-group{display:inline-flex;align-items:center;gap:5px;flex-wrap:wrap}
-  .kbd{
-    display:inline-flex;align-items:center;justify-content:center;
-    background:var(--ctrl-bg);border:1px solid var(--border-strong);
-    border-bottom-width:2px;padding:3.5px 8px;border-radius:7px;
-    font-family:'SF Mono','Cascadia Code',Consolas,monospace;
-    font-size:11px;font-weight:600;color:var(--text-2);letter-spacing:0.1px;
-  }
-  .kbd.accent{color:var(--accent-2);border-color:rgba(56,189,248,0.28);background:var(--accent-soft)}
+  /* Keycaps, Switches, Segmented Controls, Sliders, Swatches */
+  .kbd-group{display:inline-flex;align-items:center;gap:4px;flex-wrap:wrap}
+  .kbd{display:inline-flex;align-items:center;justify-content:center;background:var(--ctrl);border:1px solid var(--border-strong);border-bottom-width:2px;padding:3px 7px;border-radius:6px;font-family:'SF Mono','Cascadia Code',Consolas,monospace;font-size:10.5px;font-weight:600;color:var(--text-2)}
+  .kbd.accent{color:var(--accent-2);border-color:rgba(56,189,248,0.3);background:var(--accent-soft)}
+  .kbd-btn{cursor:pointer;transition:all 0.14s}
+  .kbd-btn:hover{border-color:var(--accent);box-shadow:0 0 0 2px var(--accent-soft)}
+  .kbd-btn.listening{background:var(--accent);color:#fff;border-color:var(--accent)}
 
-  /* iOS Switch */
-  .ios-sw{
-    position:relative;width:44px;height:24px;background:rgba(120,128,148,0.32);
-    border-radius:99px;cursor:pointer;transition:background 0.2s cubic-bezier(.4,0,.2,1);flex-shrink:0;
-  }
+  .ios-sw{position:relative;width:40px;height:22px;background:rgba(120,128,148,0.32);border-radius:99px;cursor:pointer;transition:background 0.18s;flex-shrink:0}
   .ios-sw.on{background:#22c55e}
-  .ios-sw::after{
-    content:'';position:absolute;top:2px;left:2px;width:20px;height:20px;
-    background:#fff;border-radius:50%;box-shadow:0 2px 5px rgba(0,0,0,0.28);
-    transition:transform 0.2s cubic-bezier(.4,0,.2,1);
-  }
-  .ios-sw.on::after{transform:translateX(20px)}
+  .ios-sw::after{content:'';position:absolute;top:2px;left:2px;width:18px;height:18px;background:#fff;border-radius:50%;box-shadow:0 1px 4px rgba(0,0,0,0.28);transition:transform 0.18s}
+  .ios-sw.on::after{transform:translateX(18px)}
 
-  /* Segmented Control */
-  .seg{
-    display:inline-flex;background:var(--ctrl-bg);padding:3px;border-radius:10px;
-    border:1px solid var(--border);gap:2px;
-  }
-  .seg-item{
-    padding:5px 12px;border-radius:7.5px;font-size:12px;font-weight:500;color:var(--muted);
-    cursor:pointer;transition:all 0.15s ease;display:inline-flex;align-items:center;gap:5px;
-  }
+  .seg{display:inline-flex;background:var(--ctrl);padding:2.5px;border-radius:9px;border:1px solid var(--border);gap:2px}
+  .seg-item{padding:4.5px 10px;border-radius:7px;font-size:11.5px;font-weight:500;color:var(--muted);cursor:pointer;transition:all 0.14s}
   .seg-item:hover{color:var(--text)}
-  .seg-item.active{
-    background:var(--card);color:var(--accent);font-weight:600;box-shadow:var(--shadow-sm);
-  }
+  .seg-item.active{background:var(--card);color:var(--accent);font-weight:600;box-shadow:var(--shadow-sm)}
 
-  /* Range Sliders */
-  .slider-box{display:flex;align-items:center;gap:12px;width:228px}
-  input[type="range"]{
-    -webkit-appearance:none;flex:1;height:5px;border-radius:99px;outline:none;cursor:pointer;
-    background:rgba(130,140,165,0.28);
-  }
-  input[type="range"]::-webkit-slider-thumb{
-    -webkit-appearance:none;width:16px;height:16px;border-radius:50%;background:#fff;
-    border:2.5px solid var(--accent);box-shadow:0 2px 6px rgba(0,0,0,0.3);cursor:pointer;
-    transition:transform 0.12s ease;
-  }
-  input[type="range"]::-webkit-slider-thumb:hover{transform:scale(1.12)}
-  .badge-val{
-    font-size:12px;font-weight:700;color:var(--accent-2);width:48px;text-align:right;
-    font-variant-numeric:tabular-nums;
-  }
+  .slider-box{display:flex;align-items:center;gap:10px;width:210px}
+  .slider-full{display:flex;align-items:center;gap:10px;width:100%}
+  input[type="range"]{-webkit-appearance:none;flex:1;height:5px;border-radius:99px;outline:none;cursor:pointer;background:rgba(130,140,165,0.28)}
+  input[type="range"]::-webkit-slider-thumb{-webkit-appearance:none;width:15px;height:15px;border-radius:50%;background:#fff;border:2.5px solid var(--accent);box-shadow:0 1px 5px rgba(0,0,0,0.3);cursor:pointer}
+  .badge-val{font-size:11.5px;font-weight:700;color:var(--accent-2);min-width:42px;text-align:right;font-variant-numeric:tabular-nums}
 
-  /* Color Swatches */
-  .color-wrap{display:inline-flex;align-items:center;gap:8px;background:var(--ctrl-bg);padding:4px 8px 4px 10px;border-radius:9px;border:1px solid var(--border)}
-  .swatch{
-    position:relative;width:24px;height:24px;border-radius:6px;border:1px solid rgba(255,255,255,0.18);
-    overflow:hidden;cursor:pointer;flex-shrink:0;
-  }
-  .swatch input{position:absolute;inset:-6px;width:40px;height:40px;opacity:0;cursor:pointer}
-  .hex-lbl{font-family:'SF Mono',Consolas,monospace;font-size:11px;font-weight:600;color:var(--text-2);width:54px}
-
-  /* Inputs & Buttons */
-  select{
-    background:var(--ctrl-bg);border:1px solid var(--border-strong);color:var(--text);
-    padding:7px 12px;border-radius:9px;font-size:12.5px;font-weight:500;outline:none;cursor:pointer;
-  }
-  select:focus{border-color:var(--accent)}
-  .btn-act{
-    background:linear-gradient(180deg,#2b8cff,#0070f3);color:#fff;border:none;
-    padding:8px 16px;border-radius:9px;font-size:12.5px;font-weight:600;cursor:pointer;
-    box-shadow:0 3px 10px rgba(10,132,255,0.32);transition:all 0.15s ease;
-  }
-  .btn-act:hover{filter:brightness(1.08);transform:translateY(-0.5px)}
-  .btn-sub{
-    background:var(--ctrl-bg);color:var(--text-2);border:1px solid var(--border-strong);
-    padding:6.5px 12px;border-radius:9px;font-size:12px;font-weight:600;cursor:pointer;
-    transition:all 0.15s ease;
-  }
-  .btn-sub:hover{border-color:var(--accent);color:var(--accent);background:var(--accent-soft)}
-
-  /* 3x2 Hotkey Grid */
-  .hotkey-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:4px}
-  .hk-tile{
-    display:flex;justify-content:space-between;align-items:center;
-    background:var(--ctrl-bg);border:1px solid var(--border);border-radius:11px;
-    padding:10px 12px;transition:border-color 0.15s;
-  }
-  .hk-tile:hover{border-color:var(--border-strong)}
-  .hk-slot-lbl{font-size:12.5px;font-weight:600;color:var(--text-2)}
-  .hk-btn{
-    min-width:68px;text-align:center;font-family:'SF Mono',Consolas,monospace;
-    font-size:11.5px;font-weight:700;padding:5px 10px;border-radius:7px;
-    background:var(--card);color:var(--accent-2);border:1px solid var(--border-strong);
-    cursor:pointer;transition:all 0.15s;
-  }
-  .hk-btn:hover{border-color:var(--accent);box-shadow:0 0 0 2px var(--accent-soft)}
-  .hk-btn.listening{background:var(--accent);color:#fff;border-color:var(--accent)}
-  .warn-line{font-size:12px;color:#f59e0b;margin-top:10px;min-height:16px;font-weight:500}
-
-  /* Zone Grid */
-  .zone-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
-  .z-card{
-    background:var(--ctrl-bg);border:1.5px solid var(--border);border-radius:12px;
-    padding:11px;cursor:pointer;transition:all 0.16s ease;
-  }
-  .z-card:hover{border-color:var(--border-strong);transform:translateY(-1px)}
-  .z-card.sel{border-color:var(--accent);background:var(--accent-soft);box-shadow:0 0 0 1px var(--accent-ring)}
-  .z-head{display:flex;justify-content:space-between;align-items:center;font-size:12px;font-weight:600;gap:6px}
-  .z-prev{height:64px;background:var(--bg);border-radius:8px;position:relative;margin-top:8px;overflow:hidden;border:1px solid var(--border)}
-  .z-box{
-    position:absolute;background:rgba(43,140,255,0.22);border:1px solid rgba(56,189,248,0.75);
-    border-radius:4px;display:flex;align-items:center;justify-content:center;
-    font-size:11px;font-weight:700;color:var(--text);
-  }
-
-  /* Layout Editor */
-  .ed-canvas{
-    width:100%;height:200px;background:var(--bg);
-    background-image:radial-gradient(rgba(148,163,184,0.16) 1px,transparent 1px);
-    background-size:16px 16px;
-    border:1.5px dashed rgba(56,189,248,0.55);border-radius:12px;
-    position:relative;cursor:crosshair;overflow:hidden;margin-bottom:12px;
-  }
-  .ed-toolbar{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
-
-  /* Visual Color Presets */
-  .preset-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
-  .preset-card{
-    display:flex;align-items:center;justify-content:space-between;gap:10px;
-    background:var(--ctrl-bg);border:1px solid var(--border);border-radius:11px;
-    padding:10px 12px;cursor:pointer;transition:all 0.15s ease;color:var(--text);
-  }
-  .preset-card:hover{border-color:var(--accent);background:var(--accent-soft);transform:translateY(-1px)}
-  .preset-name{font-size:12.5px;font-weight:600}
-  .preset-dots{display:flex;align-items:center;gap:4px}
-  .p-dot{width:12px;height:12px;border-radius:50%;border:1px solid rgba(255,255,255,0.22)}
-
-  /* Per-desktop Multi Colors */
-  .multi-grid{display:flex;flex-direction:column;gap:8px;margin-top:12px}
-  .multi-item{
-    display:flex;justify-content:space-between;align-items:center;gap:12px;
-    padding:9px 12px;background:var(--ctrl-bg);border:1px solid var(--border);border-radius:11px;
-  }
-  .multi-ctrls{display:flex;align-items:center;gap:12px}
+  .color-wrap{display:inline-flex;align-items:center;gap:7px;background:var(--ctrl);padding:3.5px 7px 3.5px 9px;border-radius:8px;border:1px solid var(--border)}
+  .swatch{position:relative;width:22px;height:22px;border-radius:5.5px;border:1px solid rgba(255,255,255,0.2);overflow:hidden;cursor:pointer;flex-shrink:0}
+  .swatch input{position:absolute;inset:-6px;width:36px;height:36px;opacity:0;cursor:pointer}
+  .hex-lbl{font-family:'SF Mono',Consolas,monospace;font-size:10.5px;font-weight:600;color:var(--text-2);width:52px}
   .mini-pick{display:inline-flex;align-items:center;gap:6px;font-size:11px;color:var(--muted);font-weight:600}
 
-  /* Toast */
-  .toast{
-    position:fixed;right:22px;bottom:20px;z-index:99;
-    background:var(--card);border:1px solid var(--border-strong);color:var(--text);
-    padding:8px 14px;border-radius:10px;font-size:12px;font-weight:600;
-    box-shadow:var(--shadow);display:flex;align-items:center;gap:8px;
-    opacity:0;transform:translateY(8px);pointer-events:none;transition:all 0.2s ease;
+  select{background:var(--ctrl);border:1px solid var(--border-strong);color:var(--text);padding:6px 10px;border-radius:8px;font-size:12px;font-weight:500;outline:none;cursor:pointer}
+  .btn-act{background:linear-gradient(180deg,#2b8cff,#0070f3);color:#fff;border:none;padding:7px 14px;border-radius:8.5px;font-size:12px;font-weight:600;cursor:pointer;box-shadow:0 3px 10px rgba(10,132,255,0.28)}
+  .btn-act:hover{filter:brightness(1.08)}
+  .btn-sub{background:var(--ctrl);color:var(--text-2);border:1px solid var(--border-strong);padding:6px 11px;border-radius:8.5px;font-size:11.5px;font-weight:600;cursor:pointer;transition:all 0.14s}
+  .btn-sub:hover{border-color:var(--accent);color:var(--accent);background:var(--accent-soft)}
+  .warn-line{font-size:11.5px;color:#f59e0b;min-height:15px;font-weight:500}
+
+  /* Live Preview Canvases */
+  .live-stage{
+    background:radial-gradient(circle at 20% 20%,rgba(43,140,255,0.16),transparent 55%),
+               radial-gradient(circle at 80% 80%,rgba(56,189,248,0.12),transparent 50%),
+               var(--card-2);
+    border:1px solid var(--border);border-radius:12px;padding:14px 16px;
+    display:flex;flex-direction:column;gap:10px;
   }
+  .bar-preview-track{
+    width:100%;min-height:36px;border-radius:9px;padding:5px 10px;
+    display:flex;align-items:center;overflow:hidden;border:1px solid var(--border);
+    transition:all 0.15s;
+  }
+  .pv-pill{
+    display:inline-flex;align-items:center;justify-content:center;
+    white-space:nowrap;cursor:pointer;transition:all 0.14s;flex-shrink:0;
+  }
+  .pv-pill:hover{transform:translateY(-1px)}
+
+  .wt-stage{
+    display:flex;align-items:center;justify-content:center;gap:24px;padding:18px;
+    background:radial-gradient(circle at 30% 30%,rgba(43,140,255,0.14),transparent 55%),var(--card-2);
+    border:1px solid var(--border);border-radius:12px;
+  }
+  .wt-mock{
+    width:230px;height:112px;background:var(--card);display:flex;flex-direction:column;
+    justify-content:space-between;padding:10px 12px;transition:all 0.15s;
+    box-shadow:0 8px 22px rgba(0,0,0,0.28);
+  }
+  .wt-dots{display:flex;gap:5px}
+  .wt-dots i{width:7px;height:7px;border-radius:50%;display:block;opacity:0.75}
+  .wt-lines{display:flex;flex-direction:column;gap:6px}
+  .wt-lines span{height:7px;border-radius:99px;background:var(--ctrl);display:block}
+  .wt-badge{font-size:10px;font-weight:700;color:var(--accent-2);letter-spacing:0.3px}
+
+  /* FancyZones Grid & Editor */
+  .zone-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+  .z-card{background:var(--card-2);border:1.5px solid var(--border);border-radius:11px;padding:10px;cursor:pointer;transition:all 0.14s}
+  .z-card:hover{border-color:var(--border-strong)}
+  .z-card.sel{border-color:var(--accent);background:var(--accent-soft);box-shadow:0 0 0 1px var(--accent-ring)}
+  .z-head{display:flex;justify-content:space-between;align-items:center;font-size:11.5px;font-weight:600;gap:6px}
+  .z-prev{height:56px;background:var(--bg);border-radius:7px;position:relative;margin-top:7px;overflow:hidden;border:1px solid var(--border)}
+  .z-box{position:absolute;background:rgba(43,140,255,0.22);border:1px solid rgba(56,189,248,0.75);border-radius:4px;display:flex;align-items:center;justify-content:center;font-size:10.5px;font-weight:700;color:var(--text)}
+
+  .ed-canvas{width:100%;height:172px;background:var(--bg);background-image:radial-gradient(rgba(148,163,184,0.16) 1px,transparent 1px);background-size:16px 16px;border:1.5px dashed rgba(56,189,248,0.55);border-radius:11px;position:relative;cursor:crosshair;overflow:hidden}
+  .ed-toolbar{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+
+  /* Presets */
+  .preset-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+  .preset-card{display:flex;align-items:center;justify-content:space-between;gap:8px;background:var(--card-2);border:1px solid var(--border);border-radius:10px;padding:9px 11px;cursor:pointer;transition:all 0.14s;color:var(--text)}
+  .preset-card:hover{border-color:var(--accent);background:var(--accent-soft)}
+  .preset-name{font-size:12px;font-weight:600}
+  .preset-dots{display:flex;gap:4px}
+  .p-dot{width:11px;height:11px;border-radius:50%;border:1px solid rgba(255,255,255,0.22)}
+
+  .toast{position:fixed;right:20px;bottom:18px;z-index:99;background:var(--card);border:1px solid var(--border-strong);color:var(--text);padding:8px 13px;border-radius:9px;font-size:12px;font-weight:600;box-shadow:var(--shadow);display:flex;align-items:center;gap:8px;opacity:0;transform:translateY(8px);pointer-events:none;transition:all 0.18s}
   .toast.show{opacity:1;transform:translateY(0)}
   .toast-dot{width:7px;height:7px;border-radius:50%;background:var(--green)}
 </style>
@@ -333,56 +216,48 @@
 <aside class="sidebar">
   <div class="brand">
     <div class="app-icon"><span></span></div>
-    <div class="brand-meta">
+    <div>
       <h1>LEHA Vortex</h1>
-      <div class="brand-sub">
-        <span class="ver-pill">v1.3.18</span>
-        <span class="brand-author">by LEHA</span>
-      </div>
+      <div class="brand-sub"><span class="ver-pill">v1.3.19</span><span class="brand-author">by LEHA</span></div>
     </div>
   </div>
 
-  <div class="nav-group-lbl" data-i18n="nav_group">Workspace</div>
-
   <div class="nav-btn active" id="nav-overview" onclick="goTab('overview',this)">
-    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>
-    <span class="nav-lbl" data-i18n="nav_overview">Overview</span>
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>
+    <span data-i18n="nav_overview">Overview/Tổng quan</span>
   </div>
 
   <div class="nav-btn" id="nav-snap" onclick="goTab('snap',this)">
-    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="2"/><line x1="12" y1="4" x2="12" y2="20"/><line x1="12" y1="12" x2="21" y2="12"/></svg>
-    <span class="nav-lbl" data-i18n="nav_snap">FancyZones</span>
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="16" rx="2"/><line x1="12" y1="4" x2="12" y2="20"/><line x1="12" y1="12" x2="21" y2="12"/></svg>
+    <span data-i18n="nav_snap">FancyZones/Chia vùng</span>
   </div>
 
   <div class="nav-btn" id="nav-tools" onclick="goTab('tools',this)">
-    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="4" width="12" height="12" rx="2"/><path d="M8 20h10a2 2 0 0 0 2-2V8"/></svg>
-    <span class="nav-lbl" data-i18n="nav_tools">WindowTop</span>
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="4" y="4" width="12" height="12" rx="3"/><path d="M8 20h10a2 2 0 0 0 2-2V8"/></svg>
+    <span data-i18n="nav_tools">WindowTop/Ghim cửa sổ</span>
   </div>
 
   <div class="nav-btn" id="nav-bar" onclick="goTab('bar',this)">
-    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="4" width="20" height="6" rx="2"/><line x1="6" y1="7" x2="9" y2="7"/><line x1="12" y1="7" x2="18" y2="7"/><rect x="2" y="14" width="20" height="6" rx="2" opacity="0.35"/></svg>
-    <span class="nav-lbl" data-i18n="nav_bar">Desktop Bar/Thanh Desktop</span>
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="4" width="20" height="6" rx="2"/><line x1="6" y1="7" x2="9" y2="7"/><line x1="12" y1="7" x2="18" y2="7"/><rect x="2" y="14" width="20" height="6" rx="2" opacity="0.35"/></svg>
+    <span data-i18n="nav_bar">Desktop Bar/Thanh Desktop</span>
   </div>
 
   <div class="nav-btn" id="nav-about" onclick="goTab('about',this)">
-    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/></svg>
-    <span class="nav-lbl" data-i18n="nav_about">About/Giới thiệu</span>
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/></svg>
+    <span data-i18n="nav_about">About/Giới thiệu</span>
   </div>
 
   <div class="sidebar-footer">
-    <div class="engine-status">
-      <span class="pulse-dot"></span>
-      <span data-i18n="engine_active">Engine Active · 120FPS</span>
-    </div>
-    <div class="license-box">Apache License 2.0<br>© 2026 Le Ha</div>
+    <div class="status-chip"><span class="pulse-dot"></span><span data-i18n="engine_active">120FPS Active/Đang chạy</span></div>
+    <div class="license-box">Apache License 2.0<br>Copyright © 2026 Le Ha</div>
   </div>
 </aside>
 
 <main class="main">
   <header class="topbar">
-    <div class="topbar-left">
-      <h2 id="page-title">Overview</h2>
-      <div class="topbar-sub" id="page-sub">Manage core modules and global shortcuts</div>
+    <div>
+      <h2 id="page-title">Overview/Tổng quan</h2>
+      <div class="topbar-sub" id="page-sub">Manage core modules and system integration</div>
     </div>
     <div class="top-actions">
       <div class="seg" id="seg-lang">
@@ -391,32 +266,21 @@
         <div class="seg-item" data-v="vi" onclick="setLang('vi')">VI</div>
       </div>
       <div class="seg" id="seg-theme">
-        <div class="seg-item" data-v="dark" onclick="setTheme('dark')" data-i18n="th_dark">Dark</div>
-        <div class="seg-item" data-v="light" onclick="setTheme('light')" data-i18n="th_light">Light</div>
+        <div class="seg-item" data-v="dark" onclick="setTheme('dark')" data-i18n="th_dark">Dark/Tối</div>
+        <div class="seg-item" data-v="light" onclick="setTheme('light')" data-i18n="th_light">Light/Sáng</div>
       </div>
     </div>
   </header>
 
   <div class="scroller">
     <div class="content-wrap">
-      <!-- OVERVIEW PAGE -->
+      <!-- OVERVIEW -->
       <section id="page-overview" class="page active">
         <div class="card">
           <div class="card-top">
-            <div>
-              <div class="card-hdr" data-i18n="sec_mod">Core Modules &amp; Hotkeys</div>
-              <div class="card-sub" data-i18n="sub_mod">Enable or disable native Win32 engines independently</div>
-            </div>
+            <div><div class="card-hdr" data-i18n="sec_mod">Core Modules/Mô-đun cốt lõi</div><div class="card-sub" data-i18n="sub_mod">Toggle each native Win32 workspace engine independently</div></div>
           </div>
           <div class="row-list">
-            <div class="row">
-              <div class="row-main">
-                <div class="row-ico blue"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2v10"/><path d="M18.4 6.6a9 9 0 1 1-12.77.04"/></svg></div>
-                <div><div class="row-title" data-i18n="m_auto">Launch at Windows Startup</div><div class="row-desc" data-i18n="d_auto">Start background engine automatically upon sign-in</div></div>
-              </div>
-              <div class="row-ctrl"><div class="ios-sw" id="sw-autostart" onclick="togOpt('autostart')"></div></div>
-            </div>
-
             <div class="row">
               <div class="row-main">
                 <div class="row-ico blue"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="4" width="20" height="6" rx="2"/><rect x="2" y="14" width="20" height="6" rx="2" opacity="0.35"/></svg></div>
@@ -431,7 +295,7 @@
             <div class="row">
               <div class="row-main">
                 <div class="row-ico mint"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="16" rx="2"/><line x1="12" y1="4" x2="12" y2="20"/><line x1="12" y1="12" x2="21" y2="12"/></svg></div>
-                <div><div class="row-title" data-i18n="m_snap">FancyZones (6 Layout Slots)</div><div class="row-desc" data-i18n="d_snap">Magnetic per-desktop window zoning with sticky-edge resize</div></div>
+                <div><div class="row-title" data-i18n="m_snap">FancyZones/Chia vùng màn hình</div><div class="row-desc" data-i18n="d_snap">6 per-desktop layout slots with magnetic snapping and sticky-edge resize</div></div>
               </div>
               <div class="row-ctrl">
                 <div class="kbd-group" id="slot-hotkeys-badge"></div>
@@ -441,124 +305,180 @@
 
             <div class="row">
               <div class="row-main">
-                <div class="row-ico amber"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="4" y="4" width="12" height="12" rx="2"/><path d="M8 20h10a2 2 0 0 0 2-2V8"/></svg></div>
-                <div><div class="row-title" data-i18n="m_wtop">WindowTop Pro</div><div class="row-desc" data-i18n="d_wtop">Always-on-top pin border, live opacity, and ghost click-through</div></div>
+                <div class="row-ico amber"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="4" y="4" width="12" height="12" rx="3"/><path d="M8 20h10a2 2 0 0 0 2-2V8"/></svg></div>
+                <div><div class="row-title" data-i18n="m_wtop">WindowTop Pro</div><div class="row-desc" data-i18n="d_wtop">Rounded Z-order pin border, live opacity, and ghost click-through</div></div>
               </div>
               <div class="row-ctrl">
                 <div class="kbd-group"><span class="kbd">Alt+T</span><span class="kbd">Alt+G</span><span class="kbd">Alt+Shift+↑↓</span></div>
                 <div class="ios-sw" id="sw-mod-always_on_top" onclick="togMod('always_on_top')"></div>
               </div>
             </div>
+          </div>
+        </div>
 
+        <div class="card">
+          <div class="card-top">
+            <div><div class="card-hdr" data-i18n="sec_sys">System Integration/Tích hợp hệ thống</div></div>
+          </div>
+          <div class="grid-2">
+            <div class="ctrl-tile">
+              <div><div class="row-title" data-i18n="m_auto">Windows Startup/Khởi động cùng Windows</div><div class="row-desc" data-i18n="d_auto">Run automatically when signing in</div></div>
+              <div class="ios-sw" id="sw-autostart" onclick="togOpt('autostart')"></div>
+            </div>
+            <div class="ctrl-tile">
+              <div><div class="row-title" data-i18n="m_tray">System Tray Icon/Biểu tượng khay hệ thống</div><div class="row-desc" data-i18n="d_tray">Show quick Fluent menu icon in the taskbar tray</div></div>
+              <div class="ios-sw" id="sw-show_tray_icon" onclick="togOpt('show_tray_icon')"></div>
+            </div>
           </div>
         </div>
       </section>
 
-      <!-- FANCYZONES PAGE -->
+      <!-- FANCYZONES -->
       <section id="page-snap" class="page">
         <div class="card">
           <div class="card-top">
             <div>
-              <div class="card-hdr" data-i18n="sec_hotkeys">Layout Slot Hotkeys</div>
-              <div class="card-sub" data-i18n="d_hotkeys">Click a slot and press a shortcut. Bare letters, digits, and Space are disabled.</div>
+              <div class="card-hdr" data-i18n="sec_mon">Layouts &amp; Hotkeys/Bố cục &amp; Phím tắt</div>
+              <div class="card-sub"><span data-i18n="l_act">Active/Đang chọn</span>: <b style="color:var(--accent-2)" id="lbl-act-slot">Alt+3</b> · <span id="lbl-scope">Desktop 1</span> · <span data-i18n="d_hk_inline">Click any shortcut badge to rebind</span></div>
             </div>
-            <button class="btn-sub" onclick="resetSlotHotkeys()" data-i18n="b_reset_keys">Reset Defaults</button>
+            <div class="row-ctrl">
+              <select id="sel-desktop" onchange="renderSnap();cloneAct()"></select>
+              <select id="sel-monitor" onchange="renderSnap();cloneAct()"></select>
+              <button class="btn-sub" onclick="resetSlotHotkeys()" data-i18n="b_reset_keys">Reset Keys/Đặt lại phím</button>
+            </div>
           </div>
-          <div class="hotkey-grid" id="slot-hotkey-rows"></div>
+          <div class="zone-grid" id="snap-list"></div>
           <div class="warn-line" id="hotkey-warning" role="status"></div>
         </div>
 
         <div class="card">
           <div class="card-top">
-            <div>
-              <div class="card-hdr" data-i18n="sec_scfg">Snapping &amp; Magnetic Behavior</div>
-              <div class="card-sub" data-i18n="sub_scfg">Fine-tune drag overlay, coupled edge resize, and universal capture</div>
+            <div><div class="card-hdr" data-i18n="sec_scfg">Snapping Behavior/Hành vi chia vùng</div></div>
+            <button class="btn-sub" onclick="magnetizeNow()" data-i18n="b_mag_now">Magnetize Now/Hút ngay</button>
+          </div>
+          <div class="grid-2">
+            <div class="ctrl-tile">
+              <div><div class="tile-lbl" data-i18n="l_ov">Drag Zone Overlay/Lưới khi kéo</div><div class="row-desc" data-i18n="d_ov">Highlight drop zones while dragging</div></div>
+              <div class="ios-sw" id="sw-snap_drag_overlay" onclick="togOpt('snap_drag_overlay')"></div>
+            </div>
+            <div class="ctrl-tile">
+              <div><div class="tile-lbl" data-i18n="l_cp">Sticky-Edge Resize/Co giãn đồng bộ</div><div class="row-desc" data-i18n="d_cp">Resize adjacent snapped windows together</div></div>
+              <div class="ios-sw" id="sw-snap_coupled_resize" onclick="togOpt('snap_coupled_resize')"></div>
+            </div>
+            <div class="ctrl-tile">
+              <div><div class="tile-lbl" data-i18n="l_auto_arr">Auto-Arrange on Layout Switch/Tự xếp khi đổi bố cục</div><div class="row-desc" data-i18n="d_auto_arr">Move open windows immediately when pressing Alt+1..6</div></div>
+              <div class="ios-sw" id="sw-snap_auto_arrange_on_layout" onclick="togOpt('snap_auto_arrange_on_layout')"></div>
+            </div>
+            <div class="ctrl-tile">
+              <div><div class="tile-lbl" data-i18n="l_mag">Universal Magnet Mode/Chế độ hút toàn diện</div><div class="row-desc" data-i18n="d_mag">Capture Electron, Chromium, UWP apps on drag and launch</div></div>
+              <div class="ios-sw" id="sw-snap_magnet_all" onclick="togOpt('snap_magnet_all')"></div>
+            </div>
+            <div class="ctrl-tile">
+              <div><div class="tile-lbl" data-i18n="l_rs">Remember Last Zone/Nhớ vùng cũ</div><div class="row-desc" data-i18n="d_rs">Restore app positions and center child dialogs</div></div>
+              <div class="ios-sw" id="sw-snap_restore_last_zone" onclick="togOpt('snap_restore_last_zone')"></div>
+            </div>
+            <div class="ctrl-tile">
+              <div><div class="tile-lbl" data-i18n="l_sh">Require Shift on Drag/Giữ Shift khi kéo</div><div class="row-desc" data-i18n="d_sh">Only show snap grid while Shift is held</div></div>
+              <div class="ios-sw" id="sw-snap_require_shift" onclick="togOpt('snap_require_shift')"></div>
             </div>
           </div>
-          <div class="row-list">
-            <div class="row"><div><div class="row-title" data-i18n="l_ov">Show Zone Overlay on Window Drag</div></div><div class="ios-sw" id="sw-snap_drag_overlay" onclick="togOpt('snap_drag_overlay')"></div></div>
-            <div class="row"><div><div class="row-title" data-i18n="l_cp">Coupled Neighbor Resize (Sticky Edge)</div><div class="row-desc" data-i18n="d_cp">Dragging a window border smoothly resizes adjacent snapped windows</div></div><div class="ios-sw" id="sw-snap_coupled_resize" onclick="togOpt('snap_coupled_resize')"></div></div>
-            <div class="row"><div><div class="row-title" data-i18n="l_sh">Require Shift Key on Drag</div></div><div class="ios-sw" id="sw-snap_require_shift" onclick="togOpt('snap_require_shift')"></div></div>
-            <div class="row"><div><div class="row-title" data-i18n="l_sp">Zone Spacing</div></div><div class="slider-box"><input type="range" id="sl-snap_zone_spacing" min="0" max="80" step="2" oninput="setSl('snap_zone_spacing',+this.value,'px')"><span class="badge-val" id="val-snap_zone_spacing"></span></div></div>
-            <div class="row"><div><div class="row-title" data-i18n="l_mg">Multi-Zone Merge Threshold (2–4 Zones)</div></div><div class="slider-box"><input type="range" id="sl-snap_span_margin" min="10" max="300" step="10" oninput="setSl('snap_span_margin',+this.value,'px')"><span class="badge-val" id="val-snap_span_margin"></span></div></div>
-            <div class="row"><div><div class="row-title" data-i18n="l_op">Overlay Opacity</div></div><div class="slider-box"><input type="range" id="sl-snap_overlay_opacity" min="0.05" max="0.95" step="0.05" oninput="setSl('snap_overlay_opacity',+this.value,'%')"><span class="badge-val" id="val-snap_overlay_opacity"></span></div></div>
-            <div class="row"><div><div class="row-title" data-i18n="l_rs">Remember Last Zone &amp; Center Child Dialogs</div></div><div class="ios-sw" id="sw-snap_restore_last_zone" onclick="togOpt('snap_restore_last_zone')"></div></div>
-            <div class="row">
-              <div><div class="row-title" data-i18n="l_mag">Universal Magnet Mode</div><div class="row-desc" data-i18n="d_mag">Capture custom-titlebar apps (Electron, Chromium, UWP) on drag and launch without breaking maximized windows</div></div>
-              <div class="row-ctrl">
-                <button class="btn-sub" onclick="magnetizeNow()" data-i18n="b_mag_now">Magnetize Now</button>
-                <div class="ios-sw" id="sw-snap_magnet_all" onclick="togOpt('snap_magnet_all')"></div>
-              </div>
+
+          <div class="grid-2" style="grid-template-columns:repeat(3,minmax(0,1fr))">
+            <div class="ctrl-tile-stack">
+              <div class="tile-head"><span class="tile-lbl" data-i18n="l_sp">Zone Spacing/Khoảng cách</span><span class="badge-val" id="val-snap_zone_spacing"></span></div>
+              <input type="range" id="sl-snap_zone_spacing" min="0" max="80" step="2" oninput="setSl('snap_zone_spacing',+this.value,'px')">
+            </div>
+            <div class="ctrl-tile-stack">
+              <div class="tile-head"><span class="tile-lbl" data-i18n="l_mg">Merge Threshold/Ngưỡng gộp</span><span class="badge-val" id="val-snap_span_margin"></span></div>
+              <input type="range" id="sl-snap_span_margin" min="10" max="300" step="10" oninput="setSl('snap_span_margin',+this.value,'px')">
+            </div>
+            <div class="ctrl-tile-stack">
+              <div class="tile-head"><span class="tile-lbl" data-i18n="l_op">Overlay Opacity/Độ mờ lưới</span><span class="badge-val" id="val-snap_overlay_opacity"></span></div>
+              <input type="range" id="sl-snap_overlay_opacity" min="0.05" max="0.95" step="0.05" oninput="setSl('snap_overlay_opacity',+this.value,'%')">
             </div>
           </div>
         </div>
 
         <div class="card">
           <div class="card-top">
-            <div>
-              <div class="card-hdr" data-i18n="sec_mon">Per-Desktop &amp; Monitor Layout</div>
-              <div class="card-sub"><span data-i18n="l_act">Active</span>: <b style="color:var(--accent-2)" id="lbl-act-slot">Alt+3</b> &nbsp;·&nbsp; <span id="lbl-scope">Desktop 1</span></div>
-            </div>
-            <div class="row-ctrl">
-              <select id="sel-desktop" onchange="renderSnap();cloneAct()"></select>
-              <select id="sel-monitor" onchange="renderSnap();cloneAct()"></select>
-            </div>
-          </div>
-          <div class="zone-grid" id="snap-list"></div>
-        </div>
-
-        <div class="card">
-          <div class="card-top">
-            <div>
-              <div class="card-hdr" data-i18n="sec_ed">Interactive Layout Editor</div>
-              <div class="card-sub" id="lbl-tool">Split Vertical</div>
-            </div>
+            <div><div class="card-hdr" data-i18n="sec_ed">Interactive Layout Editor/Thiết kế bố cục</div><div class="card-sub" id="lbl-tool">Click inside a zone to split vertically</div></div>
             <div class="seg" id="seg-tool">
-              <div class="seg-item active" data-t="vsplit" onclick="setTool('vsplit',this)" data-i18n="t_vs">Split V</div>
-              <div class="seg-item" data-t="hsplit" onclick="setTool('hsplit',this)" data-i18n="t_hs">Split H</div>
-              <div class="seg-item" data-t="draw" onclick="setTool('draw',this)" data-i18n="t_dr">Draw</div>
-              <div class="seg-item" data-t="del" onclick="setTool('del',this)" data-i18n="t_dl">Delete</div>
+              <div class="seg-item active" data-t="vsplit" onclick="setTool('vsplit',this)" data-i18n="t_vs">Split V/Cắt dọc</div>
+              <div class="seg-item" data-t="hsplit" onclick="setTool('hsplit',this)" data-i18n="t_hs">Split H/Cắt ngang</div>
+              <div class="seg-item" data-t="draw" onclick="setTool('draw',this)" data-i18n="t_dr">Draw/Vẽ ô</div>
+              <div class="seg-item" data-t="del" onclick="setTool('del',this)" data-i18n="t_dl">Delete/Xóa</div>
             </div>
           </div>
           <div class="ed-canvas" id="ed-canvas"></div>
           <div class="ed-toolbar">
-            <button class="btn-sub" onclick="cloneAct()" data-i18n="b_cl">Clone Active</button>
-            <button class="btn-sub" onclick="setFull()" data-i18n="b_fl">1 Full Zone</button>
-            <button class="btn-sub" onclick="clrEd()" data-i18n="b_cr">Clear</button>
+            <button class="btn-sub" onclick="cloneAct()" data-i18n="b_cl">Clone/Chép</button>
+            <button class="btn-sub" onclick="setFull()" data-i18n="b_fl">Full/1 Ô</button>
+            <button class="btn-sub" onclick="clrEd()" data-i18n="b_cr">Clear/Xóa</button>
             <div style="flex:1"></div>
             <select id="sel-slot"><option value="1">Alt+1</option><option value="2">Alt+2</option><option value="3">Alt+3</option><option value="4">Alt+4</option><option value="5">Alt+5</option><option value="6" selected>Alt+6</option></select>
-            <button class="btn-act" onclick="saveEd()" data-i18n="b_sv">Save &amp; Apply</button>
+            <button class="btn-act" onclick="saveEd()" data-i18n="b_sv">Save/Lưu</button>
           </div>
         </div>
       </section>
 
-      <!-- WINDOWTOP PAGE -->
+      <!-- WINDOWTOP -->
       <section id="page-tools" class="page">
         <div class="card">
           <div class="card-top">
-            <div>
-              <div class="card-hdr" data-i18n="sec_wt">WindowTop Pro</div>
-              <div class="card-sub" data-i18n="sub_wt">Pin windows on top, customize border highlight, and tune ghost transparency</div>
+            <div><div class="card-hdr" data-i18n="sec_wt">WindowTop Pro/Ghim &amp; Xuyên chuột</div><div class="card-sub" data-i18n="sub_wt">Live preview of your rounded pin border and ghost opacity</div></div>
+            <div class="kbd-group"><span class="kbd accent">Alt+T</span><span class="kbd">Alt+G</span><span class="kbd">Alt+Shift+↑↓</span></div>
+          </div>
+
+          <div class="wt-stage">
+            <div class="wt-mock" id="wt-preview-pin">
+              <div style="display:flex;justify-content:space-between;align-items:center">
+                <div class="wt-dots"><i style="background:#ef4444"></i><i style="background:#f59e0b"></i><i style="background:#22c55e"></i></div>
+                <span class="wt-badge">PINNED · Alt+T</span>
+              </div>
+              <div class="wt-lines"><span style="width:82%"></span><span style="width:58%"></span><span style="width:70%"></span></div>
+            </div>
+            <div class="wt-mock" id="wt-preview-ghost" style="border:1.5px dashed rgba(192,132,252,0.75);border-radius:10px">
+              <div style="display:flex;justify-content:space-between;align-items:center">
+                <div class="wt-dots"><i style="background:#c084fc"></i><i style="background:#818cf8"></i></div>
+                <span class="wt-badge" style="color:#c084fc">GHOST · Alt+G</span>
+              </div>
+              <div class="wt-lines"><span style="width:75%"></span><span style="width:48%"></span><span style="width:62%"></span></div>
             </div>
           </div>
+
           <div class="row-list">
-            <div class="row"><div><div class="row-title" data-i18n="l_pb">Show Pin Border (Alt+T)</div><div class="row-desc" data-i18n="d_pb">Disable to keep pinned windows always on top without drawing a border frame</div></div><div class="ios-sw" id="sw-aot_show_border" onclick="togOpt('aot_show_border')"></div></div>
-            <div class="row" id="row-aot-color"><span class="row-title" data-i18n="l_pc">Pin Border Color</span><div class="color-wrap" id="cg-aot_border_color"></div></div>
-            <div class="row" id="row-aot-width"><span class="row-title" data-i18n="l_pw">Pin Border Thickness</span><div class="slider-box"><input type="range" id="sl-aot_border_width" min="1" max="16" step="1" oninput="setSl('aot_border_width',+this.value,'px')"><span class="badge-val" id="val-aot_border_width"></span></div></div>
-            <div class="row"><div><div class="row-title" data-i18n="l_go">Ghost Click-Through Opacity (Alt+G)</div><div class="row-desc" data-i18n="d_go">Clicks pass through the translucent topmost window to applications underneath</div></div><div class="slider-box"><input type="range" id="sl-ghost_opacity" min="0.05" max="0.95" step="0.05" oninput="setSl('ghost_opacity',+this.value,'%')"><span class="badge-val" id="val-ghost_opacity"></span></div></div>
+            <div class="row">
+              <div><div class="row-title" data-i18n="l_pb">Show Pin Border/Hiện viền ghim</div><div class="row-desc" data-i18n="d_pb">Disable to pin windows on top cleanly without drawing a border</div></div>
+              <div class="ios-sw" id="sw-aot_show_border" onclick="togOpt('aot_show_border')"></div>
+            </div>
+            <div class="row" id="row-aot-color">
+              <span class="row-title" data-i18n="l_pc">Pin Border Color/Màu viền ghim</span>
+              <div class="color-wrap" id="cg-aot_border_color"></div>
+            </div>
+            <div class="row" id="row-aot-width">
+              <span class="row-title" data-i18n="l_pw">Border Thickness/Độ dày viền</span>
+              <div class="slider-box"><input type="range" id="sl-aot_border_width" min="1" max="16" step="1" oninput="setSl('aot_border_width',+this.value,'px')"><span class="badge-val" id="val-aot_border_width"></span></div>
+            </div>
+            <div class="row" id="row-aot-radius">
+              <div><div class="row-title" data-i18n="l_prad">Border Corner Radius/Bo góc viền ghim</div><div class="row-desc" data-i18n="d_prad">Match Windows 11 rounded corners smoothly (0px square to 24px pill)</div></div>
+              <div class="slider-box"><input type="range" id="sl-aot_border_radius" min="0" max="24" step="1" oninput="setSl('aot_border_radius',+this.value,'px')"><span class="badge-val" id="val-aot_border_radius"></span></div>
+            </div>
+            <div class="row">
+              <div><div class="row-title" data-i18n="l_go">Ghost Click-Through Opacity/Độ mờ xuyên chuột</div><div class="row-desc" data-i18n="d_go">Clicks pass right through the translucent topmost window</div></div>
+              <div class="slider-box"><input type="range" id="sl-ghost_opacity" min="0.05" max="0.95" step="0.05" oninput="setSl('ghost_opacity',+this.value,'%')"><span class="badge-val" id="val-ghost_opacity"></span></div>
+            </div>
           </div>
         </div>
-
       </section>
 
-      <!-- DESKTOP BAR PAGE -->
+      <!-- DESKTOP BAR -->
       <section id="page-bar" class="page">
         <div class="card">
           <div class="card-top">
-            <div>
-              <div class="card-hdr" data-i18n="sec_pr">Color Presets</div>
-              <div class="card-sub" data-i18n="sub_pr">One-click curated palettes for Desktop Bar PRO</div>
-            </div>
+            <div><div class="card-hdr" data-i18n="sec_preview">Live Preview &amp; Presets/Xem trước &amp; Phối màu</div><div class="card-sub" data-i18n="sub_preview">Click any pill in Per-Desktop mode to customize its accent cleanly</div></div>
+          </div>
+          <div class="live-stage">
+            <div class="bar-preview-track" id="bar-live-preview"></div>
           </div>
           <div class="preset-grid">
             <button class="preset-card" onclick="applyPreset('floating_multi')"><span class="preset-name">Floating Multi</span><span class="preset-dots"><span class="p-dot" style="background:#18181f"></span><span class="p-dot" style="background:#0284c7"></span><span class="p-dot" style="background:#34d399"></span></span></button>
@@ -571,58 +491,94 @@
         </div>
 
         <div class="card">
-          <div class="card-top">
-            <div><div class="card-hdr" data-i18n="sec_bd">Dimensions &amp; Typography</div></div>
+          <div class="card-top"><div class="card-hdr" data-i18n="sec_bd">Geometry &amp; Typography/Kích thước &amp; Chữ</div></div>
+          <div class="grid-2">
+            <div class="ctrl-tile-stack">
+              <div class="tile-head"><span class="tile-lbl" data-i18n="l_bh">Bar Height/Chiều cao bar</span><span class="badge-val" id="val-height"></span></div>
+              <input type="range" id="sl-height" min="18" max="44" step="1" oninput="setSl('height',+this.value,'px')">
+            </div>
+            <div class="ctrl-tile-stack">
+              <div class="tile-head"><span class="tile-lbl" data-i18n="l_fs">Font Size/Cỡ chữ</span><span class="badge-val" id="val-font_size"></span></div>
+              <input type="range" id="sl-font_size" min="9" max="20" step="1" oninput="setSl('font_size',+this.value,'px')">
+            </div>
+            <div class="ctrl-tile-stack">
+              <div class="tile-head"><span class="tile-lbl" data-i18n="l_pg">Pill Spacing/Khoảng cách viên</span><span class="badge-val" id="val-pill_gap"></span></div>
+              <input type="range" id="sl-pill_gap" min="2" max="60" step="2" oninput="setSl('pill_gap',+this.value,'px')">
+            </div>
+            <div class="ctrl-tile-stack">
+              <div class="tile-head"><span class="tile-lbl" data-i18n="l_pr">Corner Radius/Bo tròn viên</span><span class="badge-val" id="val-pill_radius"></span></div>
+              <input type="range" id="sl-pill_radius" min="0" max="15" step="1" oninput="setSl('pill_radius',+this.value,'px')">
+            </div>
+            <div class="ctrl-tile-stack">
+              <div class="tile-head"><span class="tile-lbl" data-i18n="l_po">Bar Opacity/Độ đậm bar</span><span class="badge-val" id="val-opacity"></span></div>
+              <input type="range" id="sl-opacity" min="0.05" max="1.0" step="0.05" oninput="setSl('opacity',+this.value,'%')">
+            </div>
+            <div class="ctrl-tile-stack">
+              <div class="tile-head"><span class="tile-lbl" data-i18n="l_pp">Active Padding/Nở rộng viên chọn</span><span class="badge-val" id="val-active_pop_padding"></span></div>
+              <input type="range" id="sl-active_pop_padding" min="0" max="36" step="2" oninput="setSl('active_pop_padding',+this.value,'px')">
+            </div>
           </div>
+
           <div class="row-list">
-            <div class="row"><span class="row-title" data-i18n="l_bh">Bar Height (min 18px)</span><div class="slider-box"><input type="range" id="sl-height" min="18" max="44" step="1" oninput="setSl('height',+this.value,'px')"><span class="badge-val" id="val-height"></span></div></div>
-            <div class="row"><span class="row-title" data-i18n="l_fs">Font Size</span><div class="slider-box"><input type="range" id="sl-font_size" min="9" max="20" step="1" oninput="setSl('font_size',+this.value,'px')"><span class="badge-val" id="val-font_size"></span></div></div>
-            <div class="row"><span class="row-title" data-i18n="l_fw">Font Weight</span><div class="seg" id="seg-font_weight"><div class="seg-item" data-v="light" onclick="setOpt('font_weight','light')" data-i18n="v_light">Light</div><div class="seg-item" data-v="regular" onclick="setOpt('font_weight','regular')" data-i18n="v_regular">Regular</div><div class="seg-item" data-v="bold" onclick="setOpt('font_weight','bold')" data-i18n="v_bold">Bold</div></div></div>
-            <div class="row"><span class="row-title" data-i18n="l_fi">Italic Style</span><div class="ios-sw" id="sw-font_italic" onclick="togOpt('font_italic')"></div></div>
-            <div class="row"><span class="row-title" data-i18n="l_al">Bar Alignment</span><div class="seg" id="seg-layout_mode"><div class="seg-item" data-v="left" onclick="setOpt('layout_mode','left')" data-i18n="v_left">Left</div><div class="seg-item" data-v="center" onclick="setOpt('layout_mode','center')" data-i18n="v_center">Center</div><div class="seg-item" data-v="stretch" onclick="setOpt('layout_mode','stretch')" data-i18n="v_stretch">Stretch</div></div></div>
-            <div class="row"><span class="row-title" data-i18n="l_ps">Pill Width</span><div class="seg" id="seg-pill_size"><div class="seg-item" data-v="compact" onclick="setOpt('pill_size','compact')" data-i18n="v_compact">Compact</div><div class="seg-item" data-v="normal" onclick="setOpt('pill_size','normal')" data-i18n="v_normal">Normal</div><div class="seg-item" data-v="wide" onclick="setOpt('pill_size','wide')" data-i18n="v_wide">Wide</div></div></div>
-            <div class="row"><span class="row-title" data-i18n="l_pg">Pill Spacing</span><div class="slider-box"><input type="range" id="sl-pill_gap" min="2" max="60" step="2" oninput="setSl('pill_gap',+this.value,'px')"><span class="badge-val" id="val-pill_gap"></span></div></div>
-            <div class="row"><span class="row-title" data-i18n="l_pr">Corner Radius</span><div class="slider-box"><input type="range" id="sl-pill_radius" min="0" max="15" step="1" oninput="setSl('pill_radius',+this.value,'px')"><span class="badge-val" id="val-pill_radius"></span></div></div>
-            <div class="row"><span class="row-title" data-i18n="l_po">Pill Opacity</span><div class="slider-box"><input type="range" id="sl-opacity" min="0.05" max="1.0" step="0.05" oninput="setSl('opacity',+this.value,'%')"><span class="badge-val" id="val-opacity"></span></div></div>
+            <div class="row">
+              <span class="row-title" data-i18n="l_fw">Font Weight &amp; Italic/Độ đậm &amp; Nghiêng</span>
+              <div class="row-ctrl">
+                <div class="seg" id="seg-font_weight"><div class="seg-item" data-v="light" onclick="setOpt('font_weight','light')" data-i18n="v_light">Light</div><div class="seg-item" data-v="regular" onclick="setOpt('font_weight','regular')" data-i18n="v_regular">Regular</div><div class="seg-item" data-v="bold" onclick="setOpt('font_weight','bold')" data-i18n="v_bold">Bold</div></div>
+                <span class="mini-pick"><span data-i18n="l_fi">Italic/Nghiêng</span><div class="ios-sw" id="sw-font_italic" onclick="togOpt('font_italic')"></div></span>
+              </div>
+            </div>
+            <div class="row">
+              <span class="row-title" data-i18n="l_al">Alignment &amp; Width/Căn lề &amp; Độ rộng</span>
+              <div class="row-ctrl">
+                <div class="seg" id="seg-layout_mode"><div class="seg-item" data-v="left" onclick="setOpt('layout_mode','left')" data-i18n="v_left">Left</div><div class="seg-item" data-v="center" onclick="setOpt('layout_mode','center')" data-i18n="v_center">Center</div><div class="seg-item" data-v="stretch" onclick="setOpt('layout_mode','stretch')" data-i18n="v_stretch">Stretch</div></div>
+                <div class="seg" id="seg-pill_size"><div class="seg-item" data-v="compact" onclick="setOpt('pill_size','compact')" data-i18n="v_compact">Compact</div><div class="seg-item" data-v="normal" onclick="setOpt('pill_size','normal')" data-i18n="v_normal">Normal</div><div class="seg-item" data-v="wide" onclick="setOpt('pill_size','wide')" data-i18n="v_wide">Wide</div></div>
+              </div>
+            </div>
           </div>
         </div>
 
         <div class="card">
-          <div class="card-top">
-            <div><div class="card-hdr" data-i18n="sec_fx">Visual Effects &amp; Colors</div></div>
+          <div class="card-top"><div class="card-hdr" data-i18n="sec_fx">Effects &amp; Colors/Hiệu ứng &amp; Màu sắc</div></div>
+          <div class="grid-2" style="grid-template-columns:repeat(3,minmax(0,1fr))">
+            <div class="ctrl-tile"><span class="tile-lbl" data-i18n="l_tb">Transparent Bar/Trong suốt</span><div class="ios-sw" id="sw-bar_transparent" onclick="togOpt('bar_transparent')"></div></div>
+            <div class="ctrl-tile"><span class="tile-lbl" data-i18n="l_hz">Hover Zoom/Phóng to</span><div class="ios-sw" id="sw-hover_zoom" onclick="togOpt('hover_zoom')"></div></div>
+            <div class="ctrl-tile"><span class="tile-lbl" data-i18n="l_ab">Active Border/Viền sáng</span><div class="ios-sw" id="sw-active_border" onclick="togOpt('active_border')"></div></div>
+            <div class="ctrl-tile"><span class="tile-lbl" data-i18n="l_au">Active Underline/Gạch chân</span><div class="ios-sw" id="sw-active_underline" onclick="togOpt('active_underline')"></div></div>
+            <div class="ctrl-tile"><span class="tile-lbl" data-i18n="l_id_bg">Idle Fill/Nền chưa chọn</span><div class="ios-sw" id="sw-idle_has_bg" onclick="togOpt('idle_has_bg')"></div></div>
+            <div class="ctrl-tile" id="row-bg-color"><span class="tile-lbl" data-i18n="l_bb">Bar BG/Nền bar</span><div class="color-wrap" id="cg-bg_color"></div></div>
           </div>
+
           <div class="row-list">
-            <div class="row"><span class="row-title" data-i18n="l_tb">100% Transparent Bar</span><div class="ios-sw" id="sw-bar_transparent" onclick="togOpt('bar_transparent')"></div></div>
-            <div class="row" id="row-bg-color"><span class="row-title" data-i18n="l_bb">Bar Background Color</span><div class="color-wrap" id="cg-bg_color"></div></div>
-            <div class="row"><span class="row-title" data-i18n="l_hz">Dock Hover Zoom</span><div class="ios-sw" id="sw-hover_zoom" onclick="togOpt('hover_zoom')"></div></div>
-            <div class="row"><span class="row-title" data-i18n="l_ab">Active Pill Border Glow</span><div class="ios-sw" id="sw-active_border" onclick="togOpt('active_border')"></div></div>
-            <div class="row"><span class="row-title" data-i18n="l_au">Active Pill Underline</span><div class="ios-sw" id="sw-active_underline" onclick="togOpt('active_underline')"></div></div>
-            <div class="row"><span class="row-title" data-i18n="l_hv">Hover Fill Color</span><div class="color-wrap" id="cg-hover_bg"></div></div>
-            <div class="row"><span class="row-title" data-i18n="l_hvt">Hover Text Color</span><div class="color-wrap" id="cg-hover_text"></div></div>
-            <div class="row"><span class="row-title" data-i18n="l_pp">Active Pill Extra Padding</span><div class="slider-box"><input type="range" id="sl-active_pop_padding" min="0" max="36" step="2" oninput="setSl('active_pop_padding',+this.value,'px')"><span class="badge-val" id="val-active_pop_padding"></span></div></div>
-            <div class="row"><span class="row-title" data-i18n="l_id_bg">Idle Pill Background</span><div class="ios-sw" id="sw-idle_has_bg" onclick="togOpt('idle_has_bg')"></div></div>
-            <div class="row" id="row-idle-colors">
-              <span class="row-title" data-i18n="l_id_col">Idle Pill Colors</span>
+            <div class="row">
+              <span class="row-title" data-i18n="l_hv_grp">Hover &amp; Idle Colors/Màu lia chuột &amp; Chưa chọn</span>
               <div class="row-ctrl">
-                <span class="mini-pick"><span data-i18n="c_fill">Fill</span><span class="color-wrap" id="cg-mono_idle_bg"></span></span>
-                <span class="mini-pick"><span data-i18n="c_text">Text</span><span class="color-wrap" id="cg-mono_idle_text"></span></span>
+                <span class="mini-pick"><span data-i18n="c_hov_bg">Hover</span><span class="color-wrap" id="cg-hover_bg"></span></span>
+                <span class="mini-pick"><span data-i18n="c_hov_tx">Text</span><span class="color-wrap" id="cg-hover_text"></span></span>
+                <span class="mini-pick"><span data-i18n="c_idle_bg">Idle</span><span class="color-wrap" id="cg-mono_idle_bg"></span></span>
+                <span class="mini-pick"><span data-i18n="c_idle_tx">Text</span><span class="color-wrap" id="cg-mono_idle_text"></span></span>
               </div>
             </div>
-            <div class="row"><span class="row-title" data-i18n="l_cm">Active Pill Color Mode</span><div class="seg" id="seg-color_mode"><div class="seg-item" data-v="multi" onclick="setOpt('color_mode','multi')" data-i18n="v_multi">Per Desktop</div><div class="seg-item" data-v="mono" onclick="setOpt('color_mode','mono')" data-i18n="v_mono">Unified</div></div></div>
+            <div class="row">
+              <span class="row-title" data-i18n="l_cm">Active Color Mode/Chế độ màu viên chọn</span>
+              <div class="seg" id="seg-color_mode">
+                <div class="seg-item" data-v="mono" onclick="setOpt('color_mode','mono')" data-i18n="v_mono">Unified/Đồng nhất</div>
+                <div class="seg-item" data-v="multi" onclick="setOpt('color_mode','multi')" data-i18n="v_multi">Per Desktop/Theo Desktop</div>
+              </div>
+            </div>
+            <div class="row" id="dyn-colors"></div>
           </div>
-          <div id="dyn-colors"></div>
         </div>
       </section>
 
-      <!-- ABOUT & UPDATES PAGE -->
+      <!-- ABOUT & UPDATES -->
       <section id="page-about" class="page">
         <div class="card">
           <div class="card-top">
             <div class="row-main">
               <div class="app-icon"><span></span></div>
               <div>
-                <div class="row-title" style="font-size:16px">LEHA Vortex Workspace Suite</div>
-                <div class="row-desc">v1.3.18 · by LEHA · Copyright © 2026 Le Ha · Apache License 2.0</div>
+                <div class="row-title" style="font-size:15.5px">LEHA Vortex Workspace Suite</div>
+                <div class="row-desc">v1.3.19 · by LEHA · Copyright © 2026 Le Ha · Apache License 2.0</div>
               </div>
             </div>
             <div class="row-ctrl">
@@ -638,35 +594,28 @@
             <div class="row">
               <div>
                 <div class="row-title" data-i18n="u_cur">Current Version/Phiên bản hiện tại</div>
-                <div class="row-desc"><span id="lbl-cur-ver" style="font-weight:700;color:var(--accent-2)">v1.3.18</span> · <span data-i18n="u_last">Last checked/Kiểm tra lần cuối</span>: <span id="lbl-last-chk">—</span></div>
+                <div class="row-desc"><span id="lbl-cur-ver" style="font-weight:700;color:var(--accent-2)">v1.3.19</span> · <span data-i18n="u_last">Last checked/Kiểm tra lần cuối</span>: <span id="lbl-last-chk">—</span></div>
               </div>
-              <div class="row-ctrl">
-                <button class="btn-act" id="btn-check-upd" onclick="checkUpdatesNow()" data-i18n="u_btn">Check for updates/Kiểm tra cập nhật</button>
-              </div>
+              <button class="btn-act" id="btn-check-upd" onclick="checkUpdatesNow()" data-i18n="u_btn">Check for updates/Kiểm tra cập nhật</button>
             </div>
-            <div class="row" id="row-upd-status" style="display:none">
-              <div class="row-desc" id="lbl-upd-status" style="color:var(--accent-2);font-weight:600"></div>
-            </div>
+            <div class="row" id="row-upd-status" style="display:none"><div class="row-desc" id="lbl-upd-status" style="color:var(--accent-2);font-weight:600"></div></div>
           </div>
         </div>
 
         <div class="card">
           <div class="card-top">
-            <div>
-              <div class="card-hdr" data-i18n="sec_backup">Settings Backup/Sao lưu cài đặt</div>
-              <div class="card-sub" data-i18n="sub_backup">Settings are stored in AppData and preserved across updates and reinstalls</div>
-            </div>
+            <div><div class="card-hdr" data-i18n="sec_backup">Settings Backup/Sao lưu cài đặt</div><div class="card-sub" data-i18n="sub_backup">User settings live in AppData and stay preserved across updates and reinstalls</div></div>
           </div>
-          <div class="row-list">
-            <div class="row">
-              <div><div class="row-title" data-i18n="bk_exp">Export Settings/Xuất cài đặt</div><div class="row-desc" data-i18n="bk_exp_d">Save layouts, hotkeys, and Desktop Bar colors to a JSON file</div></div>
-              <button class="btn-sub" onclick="exportBackup()" data-i18n="bk_exp_b">Export JSON/Xuất JSON</button>
+          <div class="grid-2">
+            <div class="ctrl-tile">
+              <div><div class="tile-lbl" data-i18n="bk_exp">Export Backup/Xuất sao lưu</div><div class="row-desc" data-i18n="bk_exp_d">Save layouts, hotkeys, and colors to JSON</div></div>
+              <button class="btn-sub" onclick="exportBackup()" data-i18n="bk_exp_b">Export/Xuất</button>
             </div>
-            <div class="row">
-              <div><div class="row-title" data-i18n="bk_imp">Restore Settings/Khôi phục cài đặt</div><div class="row-desc" data-i18n="bk_imp_d">Import a previously exported JSON backup file</div></div>
-              <div class="row-ctrl">
+            <div class="ctrl-tile">
+              <div><div class="tile-lbl" data-i18n="bk_imp">Restore Backup/Khôi phục</div><div class="row-desc" data-i18n="bk_imp_d">Import settings from a JSON backup</div></div>
+              <div>
                 <input type="file" id="inp-import-cfg" accept=".json,application/json" style="display:none" onchange="importBackup(this)">
-                <button class="btn-sub" onclick="document.getElementById('inp-import-cfg').click()" data-i18n="bk_imp_b">Import JSON/Nhập JSON</button>
+                <button class="btn-sub" onclick="document.getElementById('inp-import-cfg').click()" data-i18n="bk_imp_b">Import/Nhập</button>
               </div>
             </div>
           </div>
@@ -681,91 +630,109 @@
 <script>
   const L={
     en:{
-      nav_group:"Workspace",nav_overview:"Overview",nav_snap:"FancyZones",nav_tools:"WindowTop",nav_bar:"Desktop Bar",nav_about:"About",
-      sub_overview:"Manage core workspace modules and global shortcuts",
-      sub_snap:"Configure 6 layout slots, magnetic snapping, and per-desktop zones",
-      sub_tools:"Control Always-On-Top pin borders, live opacity, and ghost transparency",
-      sub_bar:"Customize Desktop Bar PRO appearance, spacing, and color themes",
-      sub_about:"Version details, GitHub update checker, and settings backup",
-      engine_active:"Engine Active · 120FPS",
-      sec_mod:"Core Modules & Hotkeys",sub_mod:"Enable or disable native Win32 engines independently",
-      m_auto:"Launch at Windows Startup",d_auto:"Start background engine automatically upon sign-in",
+      nav_overview:"Overview",nav_snap:"FancyZones",nav_tools:"WindowTop",nav_bar:"Desktop Bar",nav_about:"About",
+      sub_overview:"Manage core modules and system integration",
+      sub_snap:"Configure per-desktop layouts, inline hotkeys, and magnetic snapping",
+      sub_tools:"Customize rounded pin borders, live opacity, and ghost click-through",
+      sub_bar:"Live preview, presets, geometry, and colors for Desktop Bar PRO",
+      sub_about:"Version details, built-in GitHub updater, and settings backup",
+      engine_active:"120FPS Active",
+      sec_mod:"Core Modules",sub_mod:"Toggle each native Win32 workspace engine independently",
       m_bar:"Desktop Bar PRO",d_bar:"120FPS top-docked virtual desktop switcher with zero-overlap guard",
-      m_snap:"FancyZones (6 Layout Slots)",d_snap:"Magnetic per-desktop window zoning with sticky-edge resize",
-      m_wtop:"WindowTop Pro",d_wtop:"Always-on-top pin border, live opacity, and ghost click-through",
-      sec_hotkeys:"Layout Slot Hotkeys",d_hotkeys:"Click a slot and press a shortcut. Bare letters, digits, and Space are disabled.",b_reset_keys:"Reset Defaults",slot_lbl:"Slot",
-      sec_scfg:"Snapping & Magnetic Behavior",sub_scfg:"Fine-tune drag overlay, coupled edge resize, and universal capture",
-      l_ov:"Show Zone Overlay on Window Drag",l_cp:"Coupled Neighbor Resize (Sticky Edge)",d_cp:"Dragging a window border smoothly resizes adjacent snapped windows",
-      l_sh:"Require Shift Key on Drag",l_sp:"Zone Spacing",l_mg:"Multi-Zone Merge Threshold (2–4 Zones)",l_op:"Overlay Opacity",
-      l_rs:"Remember Last Zone & Center Child Dialogs",
-      l_mag:"Universal Magnet Mode",d_mag:"Capture custom-titlebar apps (Electron, Chromium, UWP) on drag and launch without breaking maximized windows",b_mag_now:"Magnetize Now",
-      sec_mon:"Per-Desktop & Monitor Layout",l_act:"Active",sec_ed:"Interactive Layout Editor",t_vs:"Split V",t_hs:"Split H",t_dr:"Draw",t_dl:"Delete",b_cl:"Clone Active",b_fl:"1 Full Zone",b_cr:"Clear",b_sv:"Save & Apply",
-      sec_wt:"WindowTop Pro",sub_wt:"Pin windows on top, customize border highlight, and tune ghost transparency",
-      l_pb:"Show Pin Border (Alt+T)",d_pb:"Disable to keep pinned windows always on top without drawing a border frame",
-      l_pc:"Pin Border Color",l_pw:"Pin Border Thickness",l_go:"Ghost Click-Through Opacity (Alt+G)",d_go:"Clicks pass through the translucent topmost window to applications underneath",
-      sec_pr:"Color Presets",sub_pr:"One-click curated palettes for Desktop Bar PRO",
-      sec_bd:"Dimensions & Typography",l_bh:"Bar Height (min 18px)",l_fs:"Font Size",l_fw:"Font Weight",l_fi:"Italic Style",
-      l_al:"Bar Alignment",l_ps:"Pill Width",l_pg:"Pill Spacing",l_pr:"Corner Radius",l_po:"Pill Opacity",
-      sec_fx:"Visual Effects & Colors",l_tb:"100% Transparent Bar",l_bb:"Bar Background Color",
-      l_hz:"Dock Hover Zoom",l_ab:"Active Pill Border Glow",l_au:"Active Pill Underline",
-      l_hv:"Hover Fill Color",l_hvt:"Hover Text Color",l_pp:"Active Pill Extra Padding",
-      l_id_bg:"Idle Pill Background",l_id_col:"Idle Pill Colors",l_cm:"Active Pill Color Mode",
-      v_light:"Light",v_regular:"Regular",v_bold:"Bold",v_left:"Left",v_center:"Center",v_stretch:"Stretch",
-      v_compact:"Compact",v_normal:"Normal",v_wide:"Wide",v_multi:"Per Desktop",v_mono:"Unified",
-      l_ac:"Active Pill Colors",c_fill:"Fill",c_text:"Text",c_glow:"Glow",
-      h_vsplit:"Click inside a zone to split vertically",h_hsplit:"Click inside a zone to split horizontally",h_draw:"Drag anywhere on the canvas to draw a zone",h_del:"Click any zone to remove it",
-      th_dark:"Dark",th_light:"Light",a_zone:"Create at least 1 zone.",toast_saved:"Settings saved",toast_mag:"Magnetized open windows",
+      m_snap:"FancyZones",d_snap:"6 per-desktop layout slots with magnetic snapping and sticky-edge resize",
+      m_wtop:"WindowTop Pro",d_wtop:"Rounded Z-order pin border, live opacity, and ghost click-through",
+      sec_sys:"System Integration",m_auto:"Windows Startup",d_auto:"Run automatically when signing in",
+      m_tray:"System Tray Icon",d_tray:"Show quick Fluent menu icon in the taskbar tray",
+      sec_mon:"Layouts & Hotkeys",l_act:"Active",d_hk_inline:"Click any shortcut badge to rebind",b_reset_keys:"Reset Keys",
+      sec_scfg:"Snapping Behavior",b_mag_now:"Magnetize Now",
+      l_ov:"Drag Zone Overlay",d_ov:"Highlight drop zones while dragging",
+      l_cp:"Sticky-Edge Resize",d_cp:"Resize adjacent snapped windows together",
+      l_auto_arr:"Auto-Arrange on Layout Switch",d_auto_arr:"Move open windows immediately when pressing Alt+1..6",
+      l_mag:"Universal Magnet Mode",d_mag:"Capture Electron, Chromium, and UWP apps on drag and launch",
+      l_rs:"Remember Last Zone",d_rs:"Restore app positions and center child dialogs",
+      l_sh:"Require Shift on Drag",d_sh:"Only show snap grid while Shift is held",
+      l_sp:"Zone Spacing",l_mg:"Merge Threshold",l_op:"Overlay Opacity",
+      sec_ed:"Interactive Layout Editor",t_vs:"Split V",t_hs:"Split H",t_dr:"Draw",t_dl:"Delete",b_cl:"Clone",b_fl:"1 Full Zone",b_cr:"Clear",b_sv:"Save",
+      sec_wt:"WindowTop Pro",sub_wt:"Live preview of your rounded pin border and ghost opacity",
+      l_pb:"Show Pin Border",d_pb:"Disable to pin windows on top cleanly without drawing a border",
+      l_pc:"Pin Border Color",l_pw:"Border Thickness",l_prad:"Border Corner Radius",d_prad:"Match Windows 11 rounded corners smoothly (0px square to 24px pill)",
+      l_go:"Ghost Click-Through Opacity",d_go:"Clicks pass right through the translucent topmost window",
+      sec_preview:"Live Preview & Presets",sub_preview:"Click any pill in Per-Desktop mode to edit its color without scrolling",
+      sec_bd:"Geometry & Typography",l_bh:"Bar Height",l_fs:"Font Size",l_pg:"Pill Spacing",l_pr:"Corner Radius",l_po:"Bar Opacity",l_pp:"Active Padding",
+      l_fw:"Font Weight & Italic",l_fi:"Italic",l_al:"Alignment & Width",
+      sec_fx:"Effects & Colors",l_tb:"Transparent Bar",l_hz:"Hover Zoom",l_ab:"Active Border",l_au:"Active Underline",l_id_bg:"Idle Fill",l_bb:"Bar BG",
+      l_hv_grp:"Hover & Idle Colors",c_hov_bg:"Hover",c_hov_tx:"Text",c_idle_bg:"Idle",c_idle_tx:"Text",
+      l_cm:"Active Color Mode",v_mono:"Unified",v_multi:"Per Desktop",l_ac:"Active Colors",l_pick_desk:"Selected Desktop",
+      c_fill:"Fill",c_text:"Text",c_glow:"Glow",
+      v_light:"Light",v_regular:"Regular",v_bold:"Bold",v_left:"Left",v_center:"Center",v_stretch:"Stretch",v_compact:"Compact",v_normal:"Normal",v_wide:"Wide",
+      h_vsplit:"Click inside a zone to split vertically",h_hsplit:"Click inside a zone to split horizontally",h_draw:"Drag on the canvas to draw a zone",h_del:"Click any zone to delete it",
+      th_dark:"Dark",th_light:"Light",a_zone:"Create at least 1 zone.",toast_saved:"Settings saved",toast_mag:"Magnetized open windows",toast_imp:"Backup restored",
       b_rel:"Latest Release",b_issue:"Report Issue",u_auto:"Auto-check for updates",u_auto_d:"Check GitHub Releases silently 5s after startup and every 24 hours",
       u_cur:"Current Version",u_last:"Last checked",u_btn:"Check for updates",u_checking:"Checking...",u_uptodate:"You are on the latest version.",u_avail:"Update available",u_err:"Unable to check updates (offline or private repo).",
-      sec_backup:"Settings Backup & Restore",sub_backup:"User settings are stored in AppData and preserved across updates",
-      bk_exp:"Export Backup",bk_exp_d:"Save all layouts, hotkeys, and colors to a JSON file",bk_exp_b:"Export JSON",
-      bk_imp:"Restore Backup",bk_imp_d:"Import settings from a JSON backup file",bk_imp_b:"Import JSON",toast_imp:"Backup restored"
+      sec_backup:"Settings Backup",sub_backup:"User settings live in AppData and stay preserved across updates and reinstalls",
+      bk_exp:"Export Backup",bk_exp_d:"Save layouts, hotkeys, and colors to JSON",bk_exp_b:"Export",
+      bk_imp:"Restore Backup",bk_imp_d:"Import settings from a JSON backup",bk_imp_b:"Import"
     },
     vi:{
-      nav_group:"Không gian làm việc",nav_overview:"Tổng quan",nav_snap:"Chia vùng",nav_tools:"Ghim cửa sổ",nav_bar:"Thanh Desktop",nav_about:"Giới thiệu",
-      sub_overview:"Quản lý các mô-đun cốt lõi và phím tắt toàn hệ thống",
-      sub_snap:"Thiết lập 6 bố cục chia vùng, bắt dính từ tính và bố cục theo từng Desktop",
-      sub_tools:"Tùy chỉnh viền ghim cửa sổ, độ mờ trực tiếp và chế độ xuyên chuột",
-      sub_bar:"Tùy biến giao diện, kích thước và bảng màu cho Desktop Bar PRO",
-      sub_about:"Thông tin phiên bản, kiểm tra cập nhật GitHub và sao lưu cài đặt",
-      engine_active:"Đang hoạt động · 120FPS",
-      sec_mod:"Mô-đun cốt lõi & Phím tắt",sub_mod:"Bật hoặc tắt độc lập từng động cơ Win32",
-      m_auto:"Khởi động cùng Windows",d_auto:"Tự động chạy ngầm ngay khi đăng nhập máy tính",
-      m_bar:"Desktop Bar PRO",d_bar:"Thanh điều hướng Virtual Desktop 120FPS cố định cạnh trên, chống đè cửa sổ",
-      m_snap:"Chia vùng màn hình (6 ô bố cục)",d_snap:"Bắt dính cửa sổ theo từng Desktop kèm co giãn đồng bộ cạnh kề",
-      m_wtop:"WindowTop Pro",d_wtop:"Ghim luôn nổi trên cùng, chỉnh độ mờ trực tiếp và xuyên chuột ghost",
-      sec_hotkeys:"Phím tắt cho 6 ô bố cục",d_hotkeys:"Bấm vào một ô rồi nhấn tổ hợp phím. Không nhận chữ cái, số hoặc Space bấm trần.",b_reset_keys:"Đặt lại mặc định",slot_lbl:"Ô bố cục",
-      sec_scfg:"Bắt dính & Co giãn đồng bộ",sub_scfg:"Tinh chỉnh lưới vùng khi kéo, co giãn cạnh kề và chế độ hút ứng dụng",
-      l_ov:"Hiện lưới vùng khi kéo cửa sổ",l_cp:"Co giãn đồng bộ cửa sổ kề bên (Sticky Edge)",d_cp:"Kéo mép một cửa sổ sẽ tự đẩy và kéo các cửa sổ dính liền bên cạnh",
-      l_sh:"Yêu cầu giữ phím Shift khi kéo",l_sp:"Khoảng cách giữa các vùng",l_mg:"Ngưỡng gộp vùng lân cận (2–4 ô)",l_op:"Độ mờ lớp phủ lưới",
-      l_rs:"Nhớ vị trí vùng cũ & Căn giữa hộp thoại con",
-      l_mag:"Chế độ hút ứng dụng toàn diện",d_mag:"Bắt dính cả app tiêu đề tùy biến (Electron, Chromium, UWP) khi kéo và mở mới, giữ nguyên cửa sổ đang phóng to",b_mag_now:"Hút tất cả ngay",
-      sec_mon:"Bố cục theo Desktop & Màn hình",l_act:"Đang áp dụng",sec_ed:"Trình thiết kế bố cục",t_vs:"Cắt dọc",t_hs:"Cắt ngang",t_dr:"Vẽ ô",t_dl:"Xóa ô",b_cl:"Chép bố cục",b_fl:"1 Ô toàn màn",b_cr:"Xóa trắng",b_sv:"Lưu và áp dụng",
-      sec_wt:"WindowTop Pro",sub_wt:"Ghim cửa sổ luôn nổi, tùy biến khung viền và chế độ xuyên chuột",
-      l_pb:"Hiển thị viền khi ghim (Alt+T)",d_pb:"Tắt để ghim cửa sổ luôn nổi trên cùng mà không hiện khung viền",
-      l_pc:"Màu viền ghim",l_pw:"Độ dày viền ghim",l_go:"Độ mờ xuyên chuột (Alt+G)",d_go:"Làm mờ cửa sổ nổi và cho phép bấm chuột xuyên xuống ứng dụng bên dưới",
-      sec_pr:"Mẫu phối màu nhanh",sub_pr:"Áp dụng nhanh các bảng màu thiết kế sẵn cho Desktop Bar PRO",
-      sec_bd:"Kích thước & Kiểu chữ",l_bh:"Chiều cao thanh bar (tối thiểu 18px)",l_fs:"Kích thước chữ",l_fw:"Độ đậm chữ",l_fi:"Chữ in nghiêng",
-      l_al:"Căn lề thanh bar",l_ps:"Độ rộng viên",l_pg:"Khoảng cách viên",l_pr:"Bo tròn góc",l_po:"Độ đậm viên",
-      sec_fx:"Hiệu ứng & Màu sắc",l_tb:"Nền thanh bar trong suốt 100%",l_bb:"Màu nền thanh bar",
-      l_hz:"Phóng to khi lia chuột",l_ab:"Viền sáng viên đang chọn",l_au:"Gạch chân viên đang chọn",
-      l_hv:"Màu nền khi lia chuột",l_hvt:"Màu chữ khi lia chuột",l_pp:"Nở rộng viên đang chọn",
-      l_id_bg:"Hiện nền viên chưa chọn",l_id_col:"Màu viên chưa chọn",l_cm:"Chế độ màu viên đang chọn",
-      v_light:"Mảnh",v_regular:"Thường",v_bold:"Đậm",v_left:"Trái",v_center:"Giữa",v_stretch:"Giãn đều",
-      v_compact:"Gọn",v_normal:"Vừa",v_wide:"Rộng",v_multi:"Theo từng Desktop",v_mono:"Đồng nhất",
-      l_ac:"Màu viên đang chọn",c_fill:"Nền",c_text:"Chữ",c_glow:"Viền sáng",
+      nav_overview:"Tổng quan",nav_snap:"Chia vùng",nav_tools:"Ghim cửa sổ",nav_bar:"Thanh Desktop",nav_about:"Giới thiệu",
+      sub_overview:"Quản lý các mô-đun cốt lõi và tích hợp hệ thống",
+      sub_snap:"Thiết lập bố cục theo Desktop, phím tắt trực tiếp và bắt dính từ tính",
+      sub_tools:"Tùy chỉnh bo góc viền ghim, độ mờ trực tiếp và xuyên chuột ghost",
+      sub_bar:"Xem trước trực tiếp, mẫu phối màu, kích thước và màu sắc Desktop Bar PRO",
+      sub_about:"Thông tin phiên bản, cập nhật tự động từ GitHub và sao lưu cài đặt",
+      engine_active:"Đang chạy",
+      sec_mod:"Mô-đun cốt lõi",sub_mod:"Bật hoặc tắt độc lập từng động cơ Win32",
+      m_bar:"Desktop Bar PRO",d_bar:"Thanh điều hướng Virtual Desktop 120FPS chống đè cửa sổ",
+      m_snap:"Chia vùng màn hình",d_snap:"6 ô bố cục theo từng Desktop kèm bắt dính và co giãn đồng bộ",
+      m_wtop:"WindowTop Pro",d_wtop:"Viền ghim bo góc chuẩn Z-order, chỉnh độ mờ và xuyên chuột ghost",
+      sec_sys:"Tích hợp hệ thống",m_auto:"Khởi động cùng Windows",d_auto:"Tự động chạy ngầm khi đăng nhập máy tính",
+      m_tray:"Biểu tượng khay hệ thống",d_tray:"Hiển thị icon menu Fluent nhanh dưới khay đồng hồ",
+      sec_mon:"Bố cục & Phím tắt",l_act:"Đang chọn",d_hk_inline:"Bấm trực tiếp vào phím tắt trên thẻ để đổi",b_reset_keys:"Đặt lại phím",
+      sec_scfg:"Hành vi chia vùng",b_mag_now:"Hút ngay",
+      l_ov:"Lưới khi kéo",d_ov:"Hiển thị khung thả vùng khi kéo cửa sổ",
+      l_cp:"Co giãn đồng bộ",d_cp:"Kéo mép sẽ tự co giãn các cửa sổ dính liền",
+      l_auto_arr:"Tự sắp xếp khi đổi bố cục",d_auto_arr:"Tự đẩy các cửa sổ đang mở vào ô mới ngay khi bấm Alt+1..6",
+      l_mag:"Chế độ hút toàn diện",d_mag:"Bắt dính app Electron, Chromium, UWP khi kéo và mở mới",
+      l_rs:"Nhớ vùng cũ",d_rs:"Khôi phục vị trí app và căn giữa hộp thoại con",
+      l_sh:"Giữ Shift khi kéo",d_sh:"Chỉ hiện lưới chia vùng khi đang giữ phím Shift",
+      l_sp:"Khoảng cách",l_mg:"Ngưỡng gộp",l_op:"Độ mờ lưới",
+      sec_ed:"Thiết kế bố cục",t_vs:"Cắt dọc",t_hs:"Cắt ngang",t_dr:"Vẽ ô",t_dl:"Xóa",b_cl:"Chép",b_fl:"1 Ô toàn màn",b_cr:"Xóa trắng",b_sv:"Lưu",
+      sec_wt:"Ghim & Xuyên chuột",sub_wt:"Xem trước trực tiếp viền ghim bo góc và độ mờ xuyên chuột",
+      l_pb:"Hiện viền ghim",d_pb:"Tắt để ghim cửa sổ luôn nổi mà không vẽ khung viền",
+      l_pc:"Màu viền ghim",l_pw:"Độ dày viền",l_prad:"Bo góc viền ghim",d_prad:"Khớp bo góc mềm mại của Windows 11 (0px vuông đến 24px bo tròn)",
+      l_go:"Độ mờ xuyên chuột",d_go:"Cho phép bấm chuột xuyên qua cửa sổ mờ xuống ứng dụng bên dưới",
+      sec_preview:"Xem trước & Phối màu",sub_preview:"Bấm vào bất kỳ viên nào ở chế độ Theo Desktop để chỉnh màu gọn gàng",
+      sec_bd:"Kích thước & Chữ",l_bh:"Chiều cao bar",l_fs:"Cỡ chữ",l_pg:"Khoảng cách viên",l_pr:"Bo tròn viên",l_po:"Độ đậm bar",l_pp:"Nở rộng viên chọn",
+      l_fw:"Độ đậm & Nghiêng",l_fi:"Nghiêng",l_al:"Căn lề & Độ rộng",
+      sec_fx:"Hiệu ứng & Màu sắc",l_tb:"Trong suốt",l_hz:"Phóng to",l_ab:"Viền sáng",l_au:"Gạch chân",l_id_bg:"Nền chưa chọn",l_bb:"Nền bar",
+      l_hv_grp:"Màu lia chuột & Chưa chọn",c_hov_bg:"Lia chuột",c_hov_tx:"Chữ",c_idle_bg:"Chưa chọn",c_idle_tx:"Chữ",
+      l_cm:"Chế độ màu viên chọn",v_mono:"Đồng nhất",v_multi:"Theo Desktop",l_ac:"Màu viên đang chọn",l_pick_desk:"Desktop đang chỉnh",
+      c_fill:"Nền",c_text:"Chữ",c_glow:"Viền sáng",
+      v_light:"Mảnh",v_regular:"Thường",v_bold:"Đậm",v_left:"Trái",v_center:"Giữa",v_stretch:"Giãn đều",v_compact:"Gọn",v_normal:"Vừa",v_wide:"Rộng",
       h_vsplit:"Bấm vào trong một ô để cắt dọc",h_hsplit:"Bấm vào trong một ô để cắt ngang",h_draw:"Kéo chuột trên khung để vẽ ô mới",h_del:"Bấm vào ô bất kỳ để xóa",
-      th_dark:"Tối",th_light:"Sáng",a_zone:"Cần ít nhất 1 ô.",toast_saved:"Đã lưu thiết lập",toast_mag:"Đã hút các cửa sổ vào vùng",
-      b_rel:"Bản phát hành",b_issue:"Báo lỗi",u_auto:"Tự động kiểm tra cập nhật",u_auto_d:"Tự kiểm tra GitHub Releases sau 5 giây khởi động và mỗi 24 giờ",
+      th_dark:"Tối",th_light:"Sáng",a_zone:"Cần ít nhất 1 ô.",toast_saved:"Đã lưu thiết lập",toast_mag:"Đã hút các cửa sổ vào vùng",toast_imp:"Đã khôi phục sao lưu",
+      b_rel:"Phiên bản",b_issue:"Báo lỗi",u_auto:"Tự động kiểm tra cập nhật",u_auto_d:"Tự kiểm tra GitHub Releases sau 5 giây khởi động và mỗi 24 giờ",
       u_cur:"Phiên bản hiện tại",u_last:"Kiểm tra lần cuối",u_btn:"Kiểm tra cập nhật",u_checking:"Đang kiểm tra...",u_uptodate:"Bạn đang dùng phiên bản mới nhất.",u_avail:"Có bản cập nhật mới",u_err:"Không thể kiểm tra cập nhật (ngoại tuyến hoặc repo riêng tư).",
-      sec_backup:"Sao lưu & Khôi phục",sub_backup:"Cài đặt được lưu trong AppData và giữ nguyên khi cập nhật",
-      bk_exp:"Xuất sao lưu",bk_exp_d:"Lưu toàn bộ bố cục, phím tắt và màu sắc ra file JSON",bk_exp_b:"Xuất JSON",
-      bk_imp:"Khôi phục sao lưu",bk_imp_d:"Nhập lại cài đặt từ file sao lưu JSON",bk_imp_b:"Nhập JSON",toast_imp:"Đã khôi phục sao lưu"
+      sec_backup:"Sao lưu cài đặt",sub_backup:"Cài đặt được lưu trong AppData và giữ nguyên khi cập nhật",
+      bk_exp:"Xuất sao lưu",bk_exp_d:"Lưu bố cục, phím tắt và màu sắc ra file JSON",bk_exp_b:"Xuất",
+      bk_imp:"Khôi phục",bk_imp_d:"Nhập lại cài đặt từ file sao lưu JSON",bk_imp_b:"Nhập"
     }
   };
+
   let cfg={},desktops=[],monitors=[],zones=[],tool='vsplit',curTab='overview';
-  let dirtySlots={},stopCapture=null,toastTimer=null;
-  const BI_SHORT=new Set(['nav_group','nav_overview','nav_snap','nav_tools','nav_bar','nav_about','th_dark','th_light','b_reset_keys','b_mag_now','b_cl','b_fl','b_cr','b_sv','b_rel','b_issue','u_auto','u_cur','u_last','u_btn','bk_exp','bk_exp_b','bk_imp','bk_imp_b','sec_mod','sec_hotkeys','sec_scfg','sec_mon','sec_ed','sec_wt','sec_pr','sec_bd','sec_fx','sec_backup','m_auto','m_bar','m_snap','m_wtop','l_ov','l_cp','l_sh','l_sp','l_mg','l_op','l_rs','l_mag','l_act','l_pb','l_pc','l_pw','l_go','l_bh','l_fs','l_fw','l_fi','l_al','l_ps','l_pg','l_pr','l_po','l_tb','l_bb','l_hz','l_ab','l_au','l_hv','l_hvt','l_pp','l_id_bg','l_id_col','l_cm','l_ac','t_vs','t_hs','t_dr','t_dl','v_light','v_regular','v_bold','v_left','v_center','v_stretch','v_compact','v_normal','v_wide','v_multi','v_mono','c_fill','c_text','c_glow','slot_lbl','toast_saved','toast_mag','toast_imp','engine_active']);
+  let dirtySlots={},stopCapture=null,toastTimer=null,selectedDeskColor='1';
+
+  const BI_SHORT=new Set([
+    'nav_overview','nav_snap','nav_tools','nav_bar','nav_about','engine_active','th_dark','th_light',
+    'sec_mod','sec_sys','m_auto','m_tray','m_snap','sec_mon','l_act','b_reset_keys','sec_scfg','b_mag_now',
+    'l_ov','l_cp','l_auto_arr','l_mag','l_rs','l_sh','l_sp','l_mg','l_op','sec_ed','t_vs','t_hs','t_dr','t_dl','b_cl','b_fl','b_cr','b_sv',
+    'sec_wt','l_pb','l_pc','l_pw','l_prad','l_go','sec_preview','sec_bd','l_bh','l_fs','l_pg','l_pr','l_po','l_pp',
+    'l_fw','l_fi','l_al','sec_fx','l_tb','l_hz','l_ab','l_au','l_id_bg','l_bb','l_hv_grp','l_cm','v_mono','v_multi',
+    'l_ac','l_pick_desk','c_fill','c_text','c_glow','c_hov_bg','c_hov_tx','c_idle_bg','c_idle_tx',
+    'b_rel','b_issue','u_auto','u_cur','u_last','u_btn','sec_backup','bk_exp','bk_exp_b','bk_imp','bk_imp_b',
+    'toast_saved','toast_mag','toast_imp'
+  ]);
+
   const tr=k=>{
     const m=cfg.studio_lang||'bilingual';
     if(m==='en')return L.en[k]||'';
@@ -789,10 +756,8 @@
     if(u==='/api/save_config'&&!silent)showToast(tr('toast_saved'));
   }
 
-  async function magnetizeNow(){
-    await post('/api/magnetize_all',{},true);
-    showToast(tr('toast_mag'));
-  }
+  async function magnetizeNow(){await post('/api/magnetize_all',{},true);showToast(tr('toast_mag'))}
+  function openExternal(url){post('/api/open_url',{url},true)}
 
   function goTab(id,el){
     curTab=id;
@@ -823,9 +788,9 @@
     document.querySelectorAll('#sel-monitor option').forEach((o,i)=>{if(monitors[i])o.textContent=monitorLabel(monitors[i].label)});
   }
 
-  const LAYOUT_VI={'1 Fullscreen Zone':'1 Ô toàn màn','2 Columns (50/50)':'2 Cột (50-50)','3 Columns (33/33/33)':'3 Cột (33-33-33)','4 Quadrant Grid (2x2)':'Lưới 4 ô (2x2)','5 Focus Grid (Main+4)':'Lưới tập trung (Chính+4)','6 Matrix Grid (3x2)':'Lưới 6 ô (3x2)'};
-  function layoutName(n){return cfg.studio_lang!=='vi'?n:LAYOUT_VI[n]||n.replace(/^Custom \((\d+) Zones\)$/,'Tùy chỉnh ($1 ô)')}
-  function monitorLabel(s){return cfg.studio_lang!=='vi'?s:s.replace(/^Display /,'Màn hình ').replace('(Primary)','(Chính)').replace('(External)','(Phụ)')}
+  const LAYOUT_VI={'1 Fullscreen Zone':'1 Ô toàn màn','2 Columns (50/50)':'2 Cột (50-50)','3 Columns (33/33/33)':'3 Cột (33-33-33)','4 Quadrant Grid (2x2)':'Lưới 4 ô (2x2)','5 Focus Grid (Main+4)':'Tập trung (1+4)','6 Matrix Grid (3x2)':'Lưới 6 ô (3x2)'};
+  function layoutName(n){return cfg.studio_lang==='en'?n:(LAYOUT_VI[n]||n.replace(/^Custom \((\d+) Zones\)$/,'Tùy chỉnh ($1 ô)'))}
+  function monitorLabel(s){return cfg.studio_lang==='en'?s:s.replace(/^Display /,'Màn hình ').replace('(Primary)','(Chính)').replace('(External)','(Phụ)')}
 
   function picker(id,hex,cb){
     const el=document.getElementById(id);if(!el)return;
@@ -841,47 +806,126 @@
     el.style.background=`linear-gradient(90deg,var(--accent) ${pct}%,rgba(130,140,165,0.28) ${pct}%)`;
   }
 
+  function renderWindowTopPreview(){
+    const pin=document.getElementById('wt-preview-pin'),ghost=document.getElementById('wt-preview-ghost');
+    if(!pin||!ghost)return;
+    const showB=cfg.aot_show_border!==false;
+    const bw=Math.max(1,Math.min(12,Number(cfg.aot_border_width??3)));
+    const rad=Math.max(0,Math.min(24,Number(cfg.aot_border_radius??10)));
+    const col=cfg.aot_border_color||'#ffffff';
+    pin.style.borderRadius=rad+'px';
+    pin.style.border=showB?`${bw}px solid ${col}`:'1px solid var(--border-strong)';
+    ghost.style.borderRadius=rad+'px';
+    ghost.style.opacity=String(Math.max(0.15,Math.min(0.95,Number(cfg.ghost_opacity??0.45))));
+  }
+
+  function renderBarPreview(){
+    const track=document.getElementById('bar-live-preview');if(!track)return;
+    const isTrans=!!cfg.bar_transparent;
+    track.style.background=isTrans?'transparent':(cfg.bg_color||'#0d0d10');
+    const mode=cfg.layout_mode||'center';
+    track.style.justifyContent=mode==='left'?'flex-start':mode==='stretch'?'space-between':'center';
+    const gap=Math.min(20,Math.max(3,Math.round(Number(cfg.pill_gap??22)*0.55)));
+    track.style.gap=gap+'px';
+    const h=Math.max(20,Math.min(34,Number(cfg.height??28)));
+    const r=Number(cfg.pill_radius??9);
+    const fs=Math.max(10,Math.min(14,Number(cfg.font_size??13)-1));
+    const fw=cfg.font_weight==='light'?300:cfg.font_weight==='regular'?500:700;
+    const fi=cfg.font_italic?'italic':'normal';
+    const padX=cfg.pill_size==='compact'?8:cfg.pill_size==='wide'?16:12;
+    const list=desktops.length?desktops.slice(0,8):[{num:1,name:'Desktop 1'},{num:2,name:'Desktop 2'},{num:3,name:'Desktop 3'}];
+    const activeNum=Number(selectedDeskColor)||1;
+    track.innerHTML=list.map(d=>{
+      const isAct=String(d.num)===String(activeNum);
+      let bg='transparent',fg=cfg.mono_idle_text||'#b4b4be',out='1px solid transparent',ul='';
+      if(isAct){
+        if(cfg.color_mode==='mono'){
+          bg=cfg.mono_active_bg||'#0284c7';fg=cfg.mono_active_text||'#ffffff';
+          if(cfg.active_border)out=`1.5px solid ${cfg.mono_accent||'#38bdf8'}`;
+          if(cfg.active_underline)ul=`box-shadow:inset 0 -2px 0 ${cfg.mono_accent||'#38bdf8'};`;
+        }else{
+          const p=(cfg.multi_pills||{})[String(d.num)]||{bg:'#0284c7',fg:'#ffffff',accent:'#38bdf8'};
+          bg=p.bg;fg=p.fg;
+          if(cfg.active_border)out=`1.5px solid ${p.accent||p.fg}`;
+          if(cfg.active_underline)ul=`box-shadow:inset 0 -2px 0 ${p.accent||p.fg};`;
+        }
+      }else if(cfg.idle_has_bg!==false){
+        bg=cfg.mono_idle_bg||'#18181f';out='1px solid rgba(255,255,255,0.08)';
+      }
+      const extra=isAct?Math.min(10,Math.round(Number(cfg.active_pop_padding??2)*0.5)):0;
+      const flexS=mode==='stretch'?'flex:1;':'';
+      return `<div class="pv-pill" onclick="selectPreviewDesk('${d.num}')" style="${flexS}height:${h}px;padding:0 ${padX+extra}px;border-radius:${r}px;background:${bg};color:${fg};border:${out};font-size:${fs}px;font-weight:${fw};font-style:${fi};opacity:${cfg.opacity??0.94};${ul}">${d.name}</div>`;
+    }).join('');
+  }
+
+  function selectPreviewDesk(num){
+    selectedDeskColor=String(num);
+    renderBarPreview();
+    if(cfg.color_mode==='multi')renderDynColors();
+  }
+
   function sync(){
     applyTheme();applyLang();
     Object.keys(cfg.modules||{}).forEach(k=>{const e=document.getElementById('sw-mod-'+k);if(e)e.classList.toggle('on',!!cfg.modules[k])});
     ['color_mode','font_weight','layout_mode','pill_size'].forEach(k=>{const s=document.getElementById('seg-'+k);if(s)s.querySelectorAll('.seg-item').forEach(b=>b.classList.toggle('active',String(b.dataset.v)===String(cfg[k])))});
-    ['bar_transparent','idle_has_bg','active_underline','active_border','hover_zoom','font_italic','autostart','snap_drag_overlay','snap_coupled_resize','snap_require_shift','snap_restore_last_zone','snap_magnet_all','aot_show_border','auto_check_updates'].forEach(k=>{const e=document.getElementById('sw-'+k);if(e)e.classList.toggle('on',!!cfg[k])});
-    document.getElementById('row-bg-color').style.opacity=cfg.bar_transparent?'0.4':'1';
+    ['bar_transparent','idle_has_bg','active_underline','active_border','hover_zoom','font_italic','autostart','show_tray_icon','snap_drag_overlay','snap_coupled_resize','snap_require_shift','snap_restore_last_zone','snap_magnet_all','snap_auto_arrange_on_layout','aot_show_border','auto_check_updates'].forEach(k=>{
+      const e=document.getElementById('sw-'+k);if(e)e.classList.toggle('on',!!cfg[k]);
+    });
+    document.getElementById('row-bg-color').style.opacity=cfg.bar_transparent?'0.45':'1';
     const aotBorderOn=cfg.aot_show_border!==false;
-    ['row-aot-color','row-aot-width'].forEach(id=>{const el=document.getElementById(id);if(el)el.style.opacity=aotBorderOn?'1':'0.4'});
-    [['font_size',13,'px'],['snap_zone_spacing',8,'px'],['snap_overlay_opacity',0.38,'%'],['snap_span_margin',95,'px'],['aot_border_width',3,'px'],['ghost_opacity',0.45,'%'],['active_pop_padding',2,'px'],['pill_gap',22,'px'],['pill_radius',9,'px'],['height',28,'px'],['opacity',0.94,'%']].forEach(([k,df,u])=>{
+    ['row-aot-color','row-aot-width','row-aot-radius'].forEach(id=>{const el=document.getElementById(id);if(el)el.style.opacity=aotBorderOn?'1':'0.42'});
+    [['font_size',13,'px'],['snap_zone_spacing',8,'px'],['snap_overlay_opacity',0.38,'%'],['snap_span_margin',95,'px'],['aot_border_width',3,'px'],['aot_border_radius',10,'px'],['ghost_opacity',0.45,'%'],['active_pop_padding',2,'px'],['pill_gap',22,'px'],['pill_radius',9,'px'],['height',28,'px'],['opacity',0.94,'%']].forEach(([k,df,u])=>{
       const v=cfg[k]??df,el=document.getElementById('sl-'+k);
       if(el){el.value=v;showSl(k,v,u);paintRange(el)}
     });
-    picker('cg-aot_border_color',cfg.aot_border_color||'#ffffff',v=>upd({aot_border_color:v}));
-    picker('cg-bg_color',cfg.bg_color||'#0d0d10',v=>upd({bg_color:v}));
-    picker('cg-mono_idle_bg',cfg.mono_idle_bg||'#18181f',v=>upd({mono_idle_bg:v}));
-    picker('cg-mono_idle_text',cfg.mono_idle_text||'#b4b4be',v=>upd({mono_idle_text:v}));
-    picker('cg-hover_bg',cfg.hover_bg||'#F59E0B',v=>upd({hover_bg:v}));
-    picker('cg-hover_text',cfg.hover_text||'#FFFFFF',v=>upd({hover_text:v}));
-    renderDynColors();renderSnap();renderHotkeys();
+    picker('cg-aot_border_color',cfg.aot_border_color||'#ffffff',v=>upd({aot_border_color:v},true));
+    picker('cg-bg_color',cfg.bg_color||'#0d0d10',v=>upd({bg_color:v},true));
+    picker('cg-mono_idle_bg',cfg.mono_idle_bg||'#18181f',v=>upd({mono_idle_bg:v},true));
+    picker('cg-mono_idle_text',cfg.mono_idle_text||'#b4b4be',v=>upd({mono_idle_text:v},true));
+    picker('cg-hover_bg',cfg.hover_bg||'#F59E0B',v=>upd({hover_bg:v},true));
+    picker('cg-hover_text',cfg.hover_text||'#FFFFFF',v=>upd({hover_text:v},true));
+    renderWindowTopPreview();
+    renderBarPreview();
+    renderDynColors();
+    renderSnap();
+    renderHotkeysBadge();
   }
 
   function renderDynColors(){
-    const a=document.getElementById('dyn-colors');
+    const a=document.getElementById('dyn-colors');if(!a)return;
     if(cfg.color_mode==='mono'){
-      a.innerHTML=`<div class="row" style="margin-top:4px"><span class="row-title">${tr('l_ac')}</span><div class="row-ctrl"><span class="mini-pick"><span>${tr('c_fill')}</span><span class="color-wrap" id="cg-mono_active_bg"></span></span><span class="mini-pick"><span>${tr('c_text')}</span><span class="color-wrap" id="cg-mono_active_text"></span></span><span class="mini-pick"><span>${tr('c_glow')}</span><span class="color-wrap" id="cg-mono_accent"></span></span></div></div>`;
-      ['mono_active_bg','mono_active_text','mono_accent'].forEach(k=>picker('cg-'+k,cfg[k]||'#0284c7',v=>upd({[k]:v})));
+      a.innerHTML=`<span class="row-title">${tr('l_ac')}</span><div class="row-ctrl"><span class="mini-pick"><span>${tr('c_fill')}</span><span class="color-wrap" id="cg-mono_active_bg"></span></span><span class="mini-pick"><span>${tr('c_text')}</span><span class="color-wrap" id="cg-mono_active_text"></span></span><span class="mini-pick"><span>${tr('c_glow')}</span><span class="color-wrap" id="cg-mono_accent"></span></span></div>`;
+      ['mono_active_bg','mono_active_text','mono_accent'].forEach(k=>picker('cg-'+k,cfg[k]||'#0284c7',v=>upd({[k]:v},true)));
     }else{
-      a.innerHTML='<div class="multi-grid">'+desktops.map(d=>{
-        const k=String(d.num),p=(cfg.multi_pills||{})[k]||{bg:'#0284c7',fg:'#ffffff',accent:'#38bdf8'};
-        return `<div class="multi-item"><span style="font-size:13px;font-weight:600">${d.name}</span><div class="multi-ctrls"><span class="mini-pick"><span>${tr('c_fill')}</span><div class="swatch" style="background:${p.bg}"><input type="color" value="${p.bg}" oninput="setMulti('${k}','bg',this)"></div></span><span class="mini-pick"><span>${tr('c_text')}</span><div class="swatch" style="background:${p.fg}"><input type="color" value="${p.fg}" oninput="setMulti('${k}','fg',this)"></div></span><span class="mini-pick"><span>${tr('c_glow')}</span><div class="swatch" style="background:${p.accent||p.fg}"><input type="color" value="${p.accent||p.fg}" oninput="setMulti('${k}','accent',this)"></div></span></div></div>`;
-      }).join('')+'</div>';
+      const opts=(desktops.length?desktops:[{num:1,name:'Desktop 1'}]).map(d=>`<option value="${d.num}" ${String(d.num)===String(selectedDeskColor)?'selected':''}>${d.name}</option>`).join('');
+      const k=String(selectedDeskColor||'1');
+      const p=(cfg.multi_pills||{})[k]||{bg:'#0284c7',fg:'#ffffff',accent:'#38bdf8'};
+      a.innerHTML=`<div class="row-ctrl" style="justify-content:flex-start"><span class="row-title">${tr('l_pick_desk')}</span><select onchange="selectPreviewDesk(this.value)">${opts}</select></div><div class="row-ctrl"><span class="mini-pick"><span>${tr('c_fill')}</span><span class="color-wrap" id="cg-multi-bg"></span></span><span class="mini-pick"><span>${tr('c_text')}</span><span class="color-wrap" id="cg-multi-fg"></span></span><span class="mini-pick"><span>${tr('c_glow')}</span><span class="color-wrap" id="cg-multi-ac"></span></span></div>`;
+      picker('cg-multi-bg',p.bg||'#0284c7',v=>setMulti(k,'bg',v));
+      picker('cg-multi-fg',p.fg||'#ffffff',v=>setMulti(k,'fg',v));
+      picker('cg-multi-ac',p.accent||p.fg||'#38bdf8',v=>setMulti(k,'accent',v));
     }
   }
 
-  function setMulti(k,p,el){el.parentElement.style.background=el.value;if(!cfg.multi_pills)cfg.multi_pills={};if(!cfg.multi_pills[k])cfg.multi_pills[k]={bg:'#0284c7',fg:'#ffffff',accent:'#38bdf8'};cfg.multi_pills[k][p]=el.value;post('/api/save_config',cfg,true)}
+  function setMulti(k,prop,val){
+    if(!cfg.multi_pills)cfg.multi_pills={};
+    if(!cfg.multi_pills[k])cfg.multi_pills[k]={bg:'#0284c7',fg:'#ffffff',accent:'#38bdf8'};
+    cfg.multi_pills[k][prop]=val;
+    renderBarPreview();
+    post('/api/save_config',cfg,true);
+  }
+
   function togMod(k){cfg.modules[k]=!cfg.modules[k];sync();post('/api/save_config',cfg)}
   function setOpt(k,v){cfg[k]=v;sync();post('/api/save_config',cfg)}
   function togOpt(k){cfg[k]=!cfg[k];sync();post('/api/save_config',cfg)}
   function showSl(k,v,u){document.getElementById('val-'+k).textContent=(u==='%')?Math.round(v*100)+'%':(k==='active_pop_padding'?'+':'')+v+u}
-  function setSl(k,v,u){cfg[k]=v;showSl(k,v,u);paintRange(document.getElementById('sl-'+k));post('/api/save_config',cfg,true)}
-  function upd(p){Object.assign(cfg,p);post('/api/save_config',cfg,true)}
+  function setSl(k,v,u){
+    cfg[k]=v;showSl(k,v,u);paintRange(document.getElementById('sl-'+k));
+    if(k.startsWith('aot_')||k==='ghost_opacity')renderWindowTopPreview();
+    else renderBarPreview();
+    post('/api/save_config',cfg,true);
+  }
+  function upd(p,refreshPreview){Object.assign(cfg,p);if(refreshPreview){renderWindowTopPreview();renderBarPreview()}post('/api/save_config',cfg,true)}
 
   function applyPreset(n){
     if(n==='floating_multi')Object.assign(cfg,{bar_transparent:true,color_mode:'multi',pill_style:'filled',idle_has_bg:true,active_underline:false,active_border:true,mono_idle_bg:'#18181f',mono_idle_text:'#b4b4be'});
@@ -924,14 +968,10 @@
     return {key,mods,bare,text:[mods.CTRL?'Ctrl':null,mods.ALT?'Alt':null,mods.SHIFT?'Shift':null,key==='SPACE'?'Space':key==='UP'?'Up':key==='DOWN'?'Down':key].filter(Boolean).join('+')};
   }
 
-  function renderHotkeys(){
-    const rows=document.getElementById('slot-hotkey-rows');if(!rows)return;
-    const sLbl=tr('slot_lbl')||'Slot';
-    rows.innerHTML=Object.keys(DEFAULT_SLOT_HOTKEYS).map(n=>`<div class="hk-tile"><span class="hk-slot-lbl">${sLbl} ${n}</span><button class="hk-btn hotkey-capture" data-slot="${n}">${slotHotkey(n)}</button></div>`).join('');
+  function renderHotkeysBadge(){
     const badge=document.getElementById('slot-hotkeys-badge');
     if(badge)badge.innerHTML=Object.keys(DEFAULT_SLOT_HOTKEYS).map(n=>`<span class="kbd accent">${slotHotkey(n)}</span>`).join('');
     const slotSelect=document.getElementById('sel-slot');if(slotSelect)Array.from(slotSelect.options).forEach(o=>o.textContent=slotHotkey(o.value));
-    document.querySelectorAll('.hotkey-capture').forEach(button=>button.onclick=()=>captureHotkey(button));
     updateHotkeyWarnings();
   }
 
@@ -944,15 +984,16 @@
     warning.textContent=messages.join(' · ');
   }
 
-  function findHotkeyClash(text, id){
+  function findHotkeyClash(text,id){
     const vi=cfg.studio_lang==='vi';
     const slotKeys=Object.keys(DEFAULT_SLOT_HOTKEYS).map(n=>slotHotkey(n));
-    if(SYSTEM_KEYS.includes(text))return (vi?'Phím này đã dùng cho chức năng hệ thống: ':'This key is already used by a system function: ')+text;
-    if(slotKeys.some((k,i)=>k===text&&Object.keys(DEFAULT_SLOT_HOTKEYS)[i]!==id))return (vi?'Phím này đã dùng cho ô bố cục khác: ':'This key is already used by another layout slot: ')+text;
+    if(SYSTEM_KEYS.includes(text))return (vi?'Phím này đã dùng cho chức năng hệ thống: ':'Already used by a system shortcut: ')+text;
+    if(slotKeys.some((k,i)=>k===text&&Object.keys(DEFAULT_SLOT_HOTKEYS)[i]!==id))return (vi?'Phím này đã dùng cho ô bố cục khác: ':'Already assigned to another slot: ')+text;
     return null;
   }
 
-  function captureHotkey(button){
+  function captureHotkey(ev,button){
+    ev.stopPropagation();
     if(stopCapture)stopCapture();
     const label=button.textContent;
     button.classList.add('listening');
@@ -963,22 +1004,22 @@
       e.preventDefault();stopCapture=null;window.removeEventListener('keydown',done,true);
       button.classList.remove('listening');
       post('/api/capture',{active:false},true);
-      if(e.key==='Escape'){renderHotkeys();return}
-      if(e.metaKey){renderHotkeys();document.getElementById('hotkey-warning').textContent=cfg.studio_lang==='vi'?'Không hỗ trợ phím Windows.':'Windows key is not supported.';return}
+      if(e.key==='Escape'){renderSnap();renderHotkeysBadge();return}
+      if(e.metaKey){renderSnap();renderHotkeysBadge();document.getElementById('hotkey-warning').textContent=cfg.studio_lang==='vi'?'Không hỗ trợ phím Windows.':'Windows key is not supported.';return}
       const key=/^Digit\d$/.test(e.code)?e.code.slice(5):e.key===' '?'Space':e.key==='ArrowUp'?'Up':e.key==='ArrowDown'?'Down':e.key.toUpperCase();
       const value=[e.ctrlKey?'Ctrl':null,e.altKey?'Alt':null,e.shiftKey?'Shift':null,key].filter(Boolean).join('+');
       const parsed=hotkeyParts(value);
-      if(!parsed||(parsed.bare&&!/^F(?:[1-9]|1[0-2])$/.test(parsed.key))){renderHotkeys();document.getElementById('hotkey-warning').textContent=cfg.studio_lang==='vi'?'Phím bấm trần chỉ nhận F1–F12.':'Bare keys are limited to F1–F12.';return}
+      if(!parsed||(parsed.bare&&!/^F(?:[1-9]|1[0-2])$/.test(parsed.key))){renderSnap();renderHotkeysBadge();document.getElementById('hotkey-warning').textContent=cfg.studio_lang==='vi'?'Phím bấm trần chỉ nhận F1–F12.':'Bare keys are limited to F1–F12.';return}
       const clash=findHotkeyClash(parsed.text,button.dataset.slot);
-      if(clash){renderHotkeys();document.getElementById('hotkey-warning').textContent=clash;return}
+      if(clash){renderSnap();renderHotkeysBadge();document.getElementById('hotkey-warning').textContent=clash;return}
       if(!cfg.slot_hotkeys)cfg.slot_hotkeys={};cfg.slot_hotkeys[button.dataset.slot]=parsed.text;
-      renderHotkeys();post('/api/save_config',cfg);
+      renderSnap();renderHotkeysBadge();post('/api/save_config',cfg);
     };
     stopCapture=()=>{window.removeEventListener('keydown',done,true);button.classList.remove('listening');button.textContent=label;stopCapture=null};
     window.addEventListener('keydown',done,true);
   }
 
-  function resetSlotHotkeys(){cfg.slot_hotkeys={...DEFAULT_SLOT_HOTKEYS};renderHotkeys();post('/api/save_config',cfg)}
+  function resetSlotHotkeys(){cfg.slot_hotkeys={...DEFAULT_SLOT_HOTKEYS};renderSnap();renderHotkeysBadge();post('/api/save_config',cfg)}
 
   function pickSlot(n){
     const k=scopeKey();
@@ -994,20 +1035,13 @@
     const dsel=document.getElementById('sel-desktop'),dopt=dsel&&dsel.options[dsel.selectedIndex],mopt=sel.options[sel.selectedIndex];
     const lbl=document.getElementById('lbl-scope');if(lbl)lbl.textContent=(dopt?dopt.textContent:'Desktop 1')+' · '+(mopt?mopt.textContent:'');
     const lays=scopeLayouts();
-    document.getElementById('snap-list').innerHTML=Object.entries(lays).map(([n,l])=>`<div class="z-card ${n===act?'sel':''}" onclick="pickSlot('${n}')"><div class="z-head"><span>${layoutName(l.name)}</span><span class="kbd accent">${slotHotkey(n)}</span></div><div class="z-prev">${l.zones.map((z,i)=>`<div class="z-box" style="left:${z[0]*100}%;top:${z[1]*100}%;width:${(z[2]-z[0])*100}%;height:${(z[3]-z[1])*100}%">${i+1}</div>`).join('')}</div></div>`).join('');
+    document.getElementById('snap-list').innerHTML=Object.entries(lays).map(([n,l])=>`<div class="z-card ${n===act?'sel':''}" onclick="pickSlot('${n}')"><div class="z-head"><span>${layoutName(l.name)}</span><button class="kbd accent kbd-btn" data-slot="${n}" onclick="captureHotkey(event,this)" title="Click to rebind">${slotHotkey(n)}</button></div><div class="z-prev">${l.zones.map((z,i)=>`<div class="z-box" style="left:${z[0]*100}%;top:${z[1]*100}%;width:${(z[2]-z[0])*100}%;height:${(z[3]-z[1])*100}%">${i+1}</div>`).join('')}</div></div>`).join('');
   }
 
   const cv=document.getElementById('ed-canvas');let dr=false,sx=0,sy=0,cb=null;
-  function setTool(t,el){
-    tool=t;document.querySelectorAll('#seg-tool .seg-item').forEach(b=>b.classList.remove('active'));el.classList.add('active');
-    document.getElementById('lbl-tool').textContent=tr('h_'+t);
-  }
+  function setTool(t,el){tool=t;document.querySelectorAll('#seg-tool .seg-item').forEach(b=>b.classList.remove('active'));el.classList.add('active');document.getElementById('lbl-tool').textContent=tr('h_'+t)}
   function drawEd(){cv.innerHTML=zones.map((z,i)=>`<div class="z-box" style="left:${z[0]*100}%;top:${z[1]*100}%;width:${(z[2]-z[0])*100}%;height:${(z[3]-z[1])*100}%">${i+1}</div>`).join('')}
-  function cloneAct(){
-    const act=scopeSlot('3');
-    const lays=scopeLayouts();
-    zones=JSON.parse(JSON.stringify((lays[act]||{zones:[[0,0,1,1]]}).zones));drawEd();
-  }
+  function cloneAct(){const act=scopeSlot('3'),lays=scopeLayouts();zones=JSON.parse(JSON.stringify((lays[act]||{zones:[[0,0,1,1]]}).zones));drawEd()}
   function setFull(){zones=[[0,0,1,1]];drawEd()}
   function clrEd(){zones=[];cv.innerHTML=''}
 
@@ -1032,9 +1066,6 @@
     cfg.snap_monitor_active_slots[k]=dirtySlots[k]=s;renderSnap();post('/api/save_config',cfg);
   }
 
-
-  function openExternal(url){post('/api/open_url',{url},true)}
-
   async function checkUpdatesNow(){
     const btn=document.getElementById('btn-check-upd'),row=document.getElementById('row-upd-status'),lbl=document.getElementById('lbl-upd-status');
     if(!btn||!row||!lbl)return;
@@ -1047,15 +1078,12 @@
       if(d.status==='update_available'&&d.release){
         lbl.textContent=tr('u_avail')+': '+d.release.version+(d.release.release_date?' ('+d.release.release_date+')':'');
       }else if(d.status==='up_to_date'){
-        lbl.textContent=tr('u_uptodate')+' ('+(d.current||'v1.3.18')+')';
+        lbl.textContent=tr('u_uptodate')+' ('+(d.current||'v1.3.19')+')';
       }else{
         lbl.textContent=tr('u_err');
       }
-    }catch(_e){
-      row.style.display='flex';lbl.textContent=tr('u_err');
-    }finally{
-      btn.disabled=false;btn.textContent=tr('u_btn');
-    }
+    }catch(_e){row.style.display='flex';lbl.textContent=tr('u_err')}
+    finally{btn.disabled=false;btn.textContent=tr('u_btn')}
   }
 
   function exportBackup(){window.location.href='/api/export_config'}
@@ -1063,14 +1091,12 @@
   async function importBackup(inp){
     const file=inp.files&&inp.files[0];if(!file)return;
     try{
-      const text=await file.text();
-      const parsed=JSON.parse(text);
+      const parsed=JSON.parse(await file.text());
       await fetch('/api/import_config',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(parsed)});
       const r=await fetch('/api/init'),d=await r.json();
       cfg=d.config;sync();cloneAct();showToast(tr('toast_imp'));
-    }catch(_e){
-      alert('Invalid JSON backup file.');
-    }finally{inp.value=''}
+    }catch(_e){alert('Invalid JSON backup file.')}
+    finally{inp.value=''}
   }
 
   window.addEventListener('DOMContentLoaded',async()=>{
@@ -1078,13 +1104,17 @@
     cfg=d.config;desktops=d.desktops;monitors=d.monitors;
     if(!cfg.modules)cfg.modules={};
     if(cfg.aot_show_border===undefined)cfg.aot_show_border=true;
+    if(cfg.aot_border_radius===undefined)cfg.aot_border_radius=10;
+    if(cfg.show_tray_icon===undefined)cfg.show_tray_icon=true;
     if(cfg.snap_magnet_all===undefined)cfg.snap_magnet_all=true;
+    if(cfg.snap_auto_arrange_on_layout===undefined)cfg.snap_auto_arrange_on_layout=false;
     if(cfg.auto_check_updates===undefined)cfg.auto_check_updates=true;
     if(!cfg.studio_lang)cfg.studio_lang='bilingual';
+    const curD=(d.current_desktop&&d.current_desktop.num)||1;
+    selectedDeskColor=String(curD);
     if(d.app&&d.app.last_checked){const lc=document.getElementById('lbl-last-chk');if(lc)lc.textContent=d.app.last_checked}
     document.getElementById('sel-monitor').innerHTML=monitors.map(m=>`<option value="${m.id}">${monitorLabel(m.label)}</option>`).join('');
-    const dsel=document.getElementById('sel-desktop'),curD=(d.current_desktop&&d.current_desktop.num)||1;
-    dsel.innerHTML=desktops.map(x=>`<option value="${x.num}" ${x.num===curD?'selected':''}>${x.name}</option>`).join('');
+    document.getElementById('sel-desktop').innerHTML=desktops.map(x=>`<option value="${x.num}" ${x.num===curD?'selected':''}>${x.name}</option>`).join('');
     const hash=(location.hash||'').replace('#','');
     if(hash&&document.getElementById('nav-'+hash))goTab(hash,document.getElementById('nav-'+hash));
     sync();cloneAct();

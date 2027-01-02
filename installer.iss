@@ -1,5 +1,5 @@
 #define MyAppName "LEHA Vortex Workspace Suite"
-#define MyAppVersion "1.3.18"
+#define MyAppVersion "1.3.19"
 #define MyAppPublisher "Le Ha"
 #define MyAppURL "https://github.com/leha-os/LEHA-Vortex-Workspace-Suite"
 #define MyAppExeName "LEHA_Vortex_Workspace_Suite.exe"

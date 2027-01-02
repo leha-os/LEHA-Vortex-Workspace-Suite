@@ -1,5 +1,5 @@
 """
-LEHA Vortex Workspace Suite (v1.3.18)
+LEHA Vortex Workspace Suite (v1.3.19)
 Enterprise-Grade Windows 10/11 Workspace & Window Management Engine
 
 Architecture:
@@ -50,6 +50,7 @@ from vortex_core import (
     APP_VERSION_PLAIN,
     GITHUB_REPO,
     UPDATE_JSON_URL,
+    clamp_border_radius,
     compute_sha256_file,
     evaluate_pin_border_state,
     extract_sha256_for_filename,
@@ -57,6 +58,7 @@ from vortex_core import (
     is_newer_version,
     match_slot_hotkey,
     normalized_slot_hotkeys,
+    point_in_rect,
     sanitize_legacy_config,
     slot_hotkey_label,
 )
@@ -524,10 +526,11 @@ HWND_TOPMOST, HWND_NOTOPMOST = -1, -2
 SWP_NOMOVE, SWP_NOSIZE, SWP_NOZORDER, SWP_NOACTIVATE, SWP_SHOWWINDOW = 0x0002, 0x0001, 0x0004, 0x0010, 0x0040
 SW_MAXIMIZE, SMTO_ABORTIFHUNG = 3, 0x0002
 ULW_ALPHA, AC_SRC_OVER, AC_SRC_ALPHA = 0x00000002, 0x00, 0x01
-SW_RESTORE, DWMWA_EXTENDED_FRAME_BOUNDS, DWMWA_CLOAKED, GW_OWNER = 9, 9, 14, 4
-VK_LBUTTON, VK_SHIFT = 0x01, 0x10
+SW_RESTORE, DWMWA_EXTENDED_FRAME_BOUNDS, DWMWA_CLOAKED, DWMWA_WINDOW_CORNER_PREFERENCE, GW_OWNER = 9, 9, 14, 33, 4
+DWMWCP_ROUND = 2
+VK_LBUTTON, VK_RBUTTON, VK_MBUTTON, VK_SHIFT, VK_ESCAPE = 0x01, 0x02, 0x04, 0x10, 0x1B
 VK_UP, VK_DOWN, VK_G = 0x26, 0x28, 0x47
-WM_LBUTTONDOWN, WM_RBUTTONUP, WM_MOUSEMOVE, WM_MOUSELEAVE, WM_NCHITTEST = 0x0201, 0x0205, 0x0200, 0x02A3, 0x0084
+WM_LBUTTONDOWN, WM_RBUTTONDOWN, WM_RBUTTONUP, WM_MOUSEMOVE, WM_MOUSELEAVE, WM_NCHITTEST = 0x0201, 0x0204, 0x0205, 0x0200, 0x02A3, 0x0084
 TME_LEAVE = 0x00000002
 PROCESS_QUERY_LIMITED_INFORMATION = 0x1000
 
@@ -716,6 +719,10 @@ user32.LoadCursorW.argtypes = [ctypes.c_void_p, ctypes.c_void_p]
 user32.LoadCursorW.restype = ctypes.c_void_p
 dwmapi.DwmGetWindowAttribute.argtypes = [wintypes.HWND, wintypes.DWORD, ctypes.c_void_p, wintypes.DWORD]
 dwmapi.DwmGetWindowAttribute.restype = ctypes.c_long
+dwmapi.DwmSetWindowAttribute.argtypes = [wintypes.HWND, wintypes.DWORD, ctypes.c_void_p, wintypes.DWORD]
+dwmapi.DwmSetWindowAttribute.restype = ctypes.c_long
+user32.DestroyWindow.argtypes = [wintypes.HWND]
+user32.DestroyWindow.restype = wintypes.BOOL
 user32.keybd_event.argtypes = [wintypes.BYTE, wintypes.BYTE, wintypes.DWORD, ctypes.c_size_t]
 user32.keybd_event.restype = None
 user32.RegisterWindowMessageW.argtypes = [wintypes.LPCWSTR]
@@ -866,10 +873,12 @@ def load_config_data() -> Dict[str, Any]:
         "last_update_check_text": "",
         "skipped_update_version": "",
         "update_json_url": "",
+        "show_tray_icon": True,
         "modules": {"desktop_bar": True, "always_on_top": True, "snap_grid": True},
         "aot_show_border": True,
         "aot_border_color": "#ffffff",
         "aot_border_width": 3,
+        "aot_border_radius": 10,
         "ghost_opacity": 0.45,
         "snap_active_slot": "3",
         "snap_monitor_active_slots": {},
@@ -882,6 +891,7 @@ def load_config_data() -> Dict[str, Any]:
         "snap_overlay_opacity": 0.38,
         "snap_restore_last_zone": True,
         "snap_magnet_all": True,
+        "snap_auto_arrange_on_layout": False,
         "snap_app_history": {},
         "snap_monitors": {"default": default_snap_layouts()},
         "bar_transparent": True,
@@ -1003,11 +1013,132 @@ def is_window_cloaked(hwnd: int) -> bool:
     return cloaked.value != 0
 
 
+class PureWin32BorderOverlay:
+    """Zero-flicker native Win32 Layered Window rendering an anti-aliased rounded pin border."""
+
+    _class_registered = False
+    _wndproc_ref = WNDPROC_TYPE(lambda hwnd, msg, wp, lp: user32.DefWindowProcW(hwnd, msg, wp, lp))
+
+    def __init__(self) -> None:
+        self.hwnd: int = 0
+        self.visible: bool = False
+        self._dib_cache: Optional[Tuple[int, int, int, int, int, ctypes.c_void_p]] = None
+        self._render_sig: Optional[Tuple[int, int, int, str, int]] = None
+        self._create_window()
+
+    def _create_window(self) -> None:
+        hinst = kernel32.GetModuleHandleW(None)
+        cls_name = "LEHA_Vortex_Pin_Border_Class"
+        if not PureWin32BorderOverlay._class_registered:
+            wc = WNDCLASSEXW(
+                cbSize=ctypes.sizeof(WNDCLASSEXW),
+                style=0,
+                lpfnWndProc=PureWin32BorderOverlay._wndproc_ref,
+                cbClsExtra=0,
+                cbWndExtra=0,
+                hInstance=hinst,
+                hIcon=None,
+                hCursor=None,
+                hbrBackground=None,
+                lpszMenuName=None,
+                lpszClassName=cls_name,
+                hIconSm=None,
+            )
+            if user32.RegisterClassExW(ctypes.byref(wc)) or kernel32.GetLastError() == 1410:
+                PureWin32BorderOverlay._class_registered = True
+        ex_style = WS_EX_LAYERED | WS_EX_TRANSPARENT | WS_EX_TOOLWINDOW | WS_EX_TOPMOST | WS_EX_NOACTIVATE
+        self.hwnd = int(user32.CreateWindowExW(ex_style, cls_name, "", WS_POPUP, 0, 0, 10, 10, None, None, hinst, None) or 0)
+
+    def _ensure_dib(self, w: int, h: int) -> Tuple[int, int, int, int, int, ctypes.c_void_p]:
+        if self._dib_cache and self._dib_cache[0] == w and self._dib_cache[1] == h:
+            return self._dib_cache
+        self._release_dib()
+        screen_dc = user32.GetDC(0)
+        mem_dc = gdi32.CreateCompatibleDC(screen_dc)
+        user32.ReleaseDC(0, screen_dc)
+        bmi = BITMAPINFOHEADER(biSize=ctypes.sizeof(BITMAPINFOHEADER), biWidth=w, biHeight=-h, biPlanes=1, biBitCount=32)
+        bits_ptr = ctypes.c_void_p()
+        h_bitmap = gdi32.CreateDIBSection(mem_dc, ctypes.byref(bmi), 0, ctypes.byref(bits_ptr), None, 0)
+        old_bmp = gdi32.SelectObject(mem_dc, h_bitmap)
+        self._dib_cache = (w, h, mem_dc, h_bitmap, old_bmp, bits_ptr)
+        return self._dib_cache
+
+    def _release_dib(self) -> None:
+        if self._dib_cache:
+            _, _, mem_dc, h_bitmap, old_bmp, _ = self._dib_cache
+            gdi32.SelectObject(mem_dc, old_bmp)
+            gdi32.DeleteObject(h_bitmap)
+            gdi32.DeleteDC(mem_dc)
+            self._dib_cache = None
+
+    def show_at(self, left: int, top: int, w: int, h: int, bw: int, color_hex: str, radius: int, insert_after: int) -> None:
+        if not self.hwnd:
+            return
+        w, h = max(16, int(w)), max(16, int(h))
+        bw = max(1, min(16, int(bw)))
+        eff_r = clamp_border_radius(radius, w, h)
+        sig = (w, h, bw, color_hex, eff_r)
+        if sig != self._render_sig or not self._dib_cache:
+            # 2x supersampled anti-aliased rounded rectangle with clean premultiplied BGRA
+            ss = 2
+            img_hi = Image.new("RGBA", (w * ss, h * ss), (0, 0, 0, 0))
+            draw_hi = ImageDraw.Draw(img_hi)
+            rgba = hex_to_rgba(color_hex, 255)
+            inset = max(0, (bw * ss) // 2)
+            draw_hi.rounded_rectangle(
+                [inset, inset, w * ss - 1 - inset, h * ss - 1 - inset],
+                radius=eff_r * ss,
+                outline=rgba,
+                width=bw * ss,
+            )
+            resample = getattr(getattr(Image, "Resampling", Image), "LANCZOS", 1)
+            img = img_hi.resize((w, h), resample)
+            r_ch, g_ch, b_ch, a_ch = img.split()
+            black = Image.new("L", (w, h), 0)
+            r_ch, g_ch, b_ch = Image.composite(r_ch, black, a_ch), Image.composite(g_ch, black, a_ch), Image.composite(b_ch, black, a_ch)
+            bgra_premul = Image.merge("RGBA", (b_ch, g_ch, r_ch, a_ch)).tobytes()
+            _, _, mem_dc, _, _, bits_ptr = self._ensure_dib(w, h)
+            ctypes.memmove(bits_ptr, bgra_premul, len(bgra_premul))
+            self._render_sig = sig
+        else:
+            _, _, mem_dc, _, _, _ = self._dib_cache
+
+        if not self.visible:
+            user32.ShowWindow(self.hwnd, 4)
+            self.visible = True
+        screen_dc = user32.GetDC(0)
+        user32.UpdateLayeredWindow(
+            self.hwnd, screen_dc, ctypes.byref(POINT(left, top)), ctypes.byref(SIZE(w, h)),
+            mem_dc, ctypes.byref(POINT(0, 0)), 0, ctypes.byref(BLENDFUNCTION(AC_SRC_OVER, 0, 255, AC_SRC_ALPHA)), ULW_ALPHA
+        )
+        user32.ReleaseDC(0, screen_dc)
+        user32.SetWindowPos(self.hwnd, insert_after, left, top, w, h, SWP_NOACTIVATE | SWP_SHOWWINDOW)
+
+    def place_z(self, left: int, top: int, w: int, h: int, insert_after: int) -> None:
+        if self.hwnd and self.visible:
+            user32.SetWindowPos(self.hwnd, insert_after, left, top, w, h, SWP_NOACTIVATE | SWP_SHOWWINDOW)
+
+    def withdraw(self) -> None:
+        if self.hwnd and self.visible:
+            user32.ShowWindow(self.hwnd, 0)
+            self.visible = False
+
+    def destroy(self) -> None:
+        self.withdraw()
+        self._release_dib()
+        if self.hwnd:
+            try:
+                user32.DestroyWindow(self.hwnd)
+            except Exception:
+                pass
+            self.hwnd = 0
+
+
 class WindowTopProManager:
     def __init__(self, tk_root: tk.Tk, get_cfg_fn: Callable[[], Dict[str, Any]]) -> None:
         self.root = tk_root
         self.get_cfg = get_cfg_fn
-        self.pinned_hwnds: Dict[int, Optional[tk.Toplevel]] = {}
+        self.pinned_hwnds: Dict[int, Optional[PureWin32BorderOverlay]] = {}
         self._border_cache: Dict[int, Tuple[Any, ...]] = {}
         self.window_alphas: Dict[int, int] = {}
         self.ghost_hwnds: set[int] = set()
@@ -1129,25 +1260,7 @@ class WindowTopProManager:
         self._border_cache.clear()
         for overlay in self.pinned_hwnds.values():
             if overlay is not None:
-                try:
-                    overlay.withdraw()
-                except Exception:
-                    pass
-
-    def _create_border_overlay(self) -> tk.Toplevel:
-        ov = tk.Toplevel(self.root)
-        ov.overrideredirect(True)
-        ov.attributes("-topmost", True)
-        ov.attributes("-transparentcolor", "#010101")
-        ov.configure(bg="#010101")
-        ov.update_idletasks()
-        hwnd_ov = user32.GetParent(ov.winfo_id()) or ov.winfo_id()
-        user32.SetWindowLongW(hwnd_ov, GWL_EXSTYLE, user32.GetWindowLongW(hwnd_ov, GWL_EXSTYLE) | WS_EX_LAYERED | WS_EX_TRANSPARENT | WS_EX_TOOLWINDOW | WS_EX_NOACTIVATE)
-        c = tk.Canvas(ov, bg="#010101", highlightthickness=0)
-        c.pack(fill="both", expand=True)
-        ov._canvas = c  # type: ignore[attr-defined]
-        ov._hwnd = int(hwnd_ov)  # type: ignore[attr-defined]
-        return ov
+                overlay.withdraw()
 
     def restore_all_windows(self) -> None:
         for h in list(self.ghost_hwnds):
@@ -1162,10 +1275,7 @@ class WindowTopProManager:
             ov = self.pinned_hwnds.pop(hwnd, None)
             self._border_cache.pop(hwnd, None)
             if ov is not None:
-                try:
-                    ov.destroy()
-                except Exception:
-                    pass
+                ov.destroy()
 
     def toggle_pin(self) -> None:
         hwnd = self._get_target_hwnd()
@@ -1176,29 +1286,24 @@ class WindowTopProManager:
             self._border_cache.pop(hwnd, None)
             ov = self.pinned_hwnds.pop(hwnd)
             if ov is not None:
-                try:
-                    ov.destroy()
-                except Exception:
-                    pass
+                ov.destroy()
         else:
             ok = bool(user32.SetWindowPos(hwnd, HWND_TOPMOST, 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE))
             if not ok or not (user32.GetWindowLongW(hwnd, GWL_EXSTYLE) & WS_EX_TOPMOST):
                 return
             show_border = bool(self.get_cfg().get("aot_show_border", True))
-            self.pinned_hwnds[hwnd] = self._create_border_overlay() if show_border else None
+            self.pinned_hwnds[hwnd] = PureWin32BorderOverlay() if show_border else None
 
     def sync_borders(self, is_dragging_other: bool = False) -> None:
         if not self.pinned_hwnds:
             return
         cfg = self.get_cfg()
         show_border = bool(cfg.get("aot_show_border", True))
-        bw, color = int(cfg.get("aot_border_width", 3)), cfg.get("aot_border_color", "#ffffff")
+        bw = int(cfg.get("aot_border_width", 3))
+        color = str(cfg.get("aot_border_color", "#ffffff") or "#ffffff")
+        radius = int(cfg.get("aot_border_radius", 10))
         now_ms = int(kernel32.GetTickCount64())
-        own_overlays: set[int] = set()
-        for ov in self.pinned_hwnds.values():
-            if ov is not None:
-                h_ov_id = getattr(ov, "_hwnd", 0) or (user32.GetParent(ov.winfo_id()) or ov.winfo_id())
-                own_overlays.add(int(h_ov_id))
+        own_overlays = {ov.hwnd for ov in self.pinned_hwnds.values() if ov is not None and ov.hwnd}
 
         stale: List[int] = []
         for hwnd, overlay in list(self.pinned_hwnds.items()):
@@ -1211,9 +1316,10 @@ class WindowTopProManager:
                     overlay.withdraw()
                 continue
             if overlay is None:
-                overlay = self._create_border_overlay()
+                overlay = PureWin32BorderOverlay()
                 self.pinned_hwnds[hwnd] = overlay
-                own_overlays.add(int(getattr(overlay, "_hwnd", 0)))
+                if overlay.hwnd:
+                    own_overlays.add(overlay.hwnd)
 
             is_vis = bool(user32.IsWindowVisible(hwnd))
             is_ico = bool(user32.IsIconic(hwnd))
@@ -1247,31 +1353,23 @@ class WindowTopProManager:
                     overlay.withdraw()
                 continue
 
-            w, h = max(10, t_rect[2] - t_rect[0]), max(10, t_rect[3] - t_rect[1])
-            state = ("shown", t_rect[0], t_rect[1], w, h, bw, color, insert_after)
+            w, h = max(16, t_rect[2] - t_rect[0]), max(16, t_rect[3] - t_rect[1])
+            state = ("shown", t_rect[0], t_rect[1], w, h, bw, color, radius, insert_after)
             prev = self._border_cache.get(hwnd)
-            h_ov = getattr(overlay, "_hwnd", 0) or (user32.GetParent(overlay.winfo_id()) or overlay.winfo_id())
-            if prev is not None and prev[0] == "shown" and prev[1:8] == state[1:]:
-                if now_ms - prev[8] >= 180:
+            if prev is not None and prev[0] == "shown" and prev[1:9] == state[1:]:
+                if now_ms - prev[9] >= 180:
                     self._border_cache[hwnd] = state + (now_ms,)
-                    user32.SetWindowPos(h_ov, insert_after, t_rect[0], t_rect[1], w, h, SWP_NOACTIVATE | SWP_SHOWWINDOW)
+                    overlay.place_z(t_rect[0], t_rect[1], w, h, insert_after)
                 continue
 
             self._border_cache[hwnd] = state + (now_ms,)
-            overlay.deiconify()
-            user32.SetWindowPos(h_ov, insert_after, t_rect[0], t_rect[1], w, h, SWP_NOACTIVATE | SWP_SHOWWINDOW)
-            canvas: tk.Canvas = overlay._canvas  # type: ignore[attr-defined]
-            canvas.delete("all")
-            canvas.create_rectangle(bw // 2, bw // 2, w - (bw // 2), h - (bw // 2), outline=color, width=bw)
+            overlay.show_at(t_rect[0], t_rect[1], w, h, bw, color, radius, insert_after)
 
         for hwnd in stale:
             self._border_cache.pop(hwnd, None)
             ov = self.pinned_hwnds.pop(hwnd)
             if ov is not None:
-                try:
-                    ov.destroy()
-                except Exception:
-                    pass
+                ov.destroy()
 
 
 _EXCLUDED_WINDOW_CLASSES = {
@@ -1765,7 +1863,7 @@ class SnapGridManager:
         zones = self.get_zones_for_monitor(mon_id, str(slot_key), desk_now)
         if not zones:
             return
-        if cfg.get("snap_magnet_all", True):
+        if cfg.get("snap_auto_arrange_on_layout", False):
             self.magnetize_all_windows(only_mon_id=mon_id, force_rearrange=True, include_maximized=False)
         slot_hotkey = slot_hotkey_label(self.get_cfg(), str(slot_key))
         self._render_drag_zones(work, zones, (), banner=f"Desktop {desk_now}  •  {mon_id}  •  Layout {slot_hotkey} ({len(zones)} Zones)")
@@ -2182,7 +2280,8 @@ class PureWin32AppBar:
                  on_hover: Callable[[int], None], on_leave: Callable[[], None],
                  on_pos_changed: Optional[Callable[[], None]] = None,
                  on_tray_right_click: Optional[Callable[[int, int], None]] = None,
-                 on_tray_left_click: Optional[Callable[[], None]] = None) -> None:
+                 on_tray_left_click: Optional[Callable[[], None]] = None,
+                 should_show_tray: Optional[Callable[[], bool]] = None) -> None:
         self.on_left_click = on_left_click
         self.on_right_click = on_right_click
         self.on_hover = on_hover
@@ -2190,6 +2289,7 @@ class PureWin32AppBar:
         self.on_pos_changed = on_pos_changed
         self.on_tray_right_click = on_tray_right_click
         self.on_tray_left_click = on_tray_left_click
+        self.should_show_tray = should_show_tray or (lambda: True)
         self.hwnd: int = 0
         self.appbar_registered = False
         self.tray_registered = False
@@ -2200,7 +2300,8 @@ class PureWin32AppBar:
         self._wm_taskbar_created = int(user32.RegisterWindowMessageW("TaskbarCreated") or 0)
         self._wndproc_ref = WNDPROC_TYPE(self._wndproc)
         self._create_window()
-        self.install_tray_icon()
+        if self.should_show_tray():
+            self.install_tray_icon()
 
     def _create_window(self) -> None:
         hinst = kernel32.GetModuleHandleW(None)
@@ -2247,13 +2348,16 @@ class PureWin32AppBar:
             self.appbar_registered = False
             self.tray_registered = False
             self.last_reserved_rect = None
-            self.install_tray_icon()
+            if self.should_show_tray():
+                self.install_tray_icon()
             if self.on_pos_changed is not None:
                 self.on_pos_changed()
             return 0
         if msg == WM_LBUTTONDOWN:
             x, y = ctypes.c_short(lparam & 0xFFFF).value, ctypes.c_short((lparam >> 16) & 0xFFFF).value
             self.on_left_click(x, y)
+            return 0
+        if msg == WM_RBUTTONDOWN:
             return 0
         if msg == WM_RBUTTONUP:
             pt = POINT()
@@ -2559,6 +2663,10 @@ class LehaVortexSuite:
         self.snap = SnapGridManager(self.root, lambda: self.config)
         self._last_workarea_check = 0
         self._fluent_menu_win: Optional[tk.Toplevel] = None
+        self._fluent_menu_rect: Tuple[int, int, int, int] = (0, 0, 0, 0)
+        self._fluent_menu_poll_id: Optional[str] = None
+        self._fluent_menu_opened_ms: int = 0
+        self._fluent_menu_prev_btn: bool = False
         self._update_popup_win: Optional[tk.Toplevel] = None
         self._update_lock = threading.Lock()
         self._latest_update_info: Optional[Dict[str, Any]] = None
@@ -2570,6 +2678,7 @@ class LehaVortexSuite:
             on_pos_changed=self._handle_bar_pos_changed,
             on_tray_right_click=self._handle_tray_right_click,
             on_tray_left_click=self._handle_tray_left_click,
+            should_show_tray=lambda: bool(self.config.get("show_tray_icon", True)),
         )
 
         self.start_local_studio_server()
@@ -2678,6 +2787,13 @@ class LehaVortexSuite:
             time.sleep(0.18)
 
     def _close_fluent_menu(self) -> None:
+        poll_id = self._fluent_menu_poll_id
+        self._fluent_menu_poll_id = None
+        if poll_id:
+            try:
+                self.root.after_cancel(poll_id)
+            except Exception:
+                pass
         win = self._fluent_menu_win
         self._fluent_menu_win = None
         if win is not None:
@@ -2686,8 +2802,35 @@ class LehaVortexSuite:
             except Exception:
                 pass
 
+    def _poll_fluent_menu_dismiss(self) -> None:
+        """Reliably dismiss the Fluent popup on outside click or Escape without broken FocusOut races."""
+        self._fluent_menu_poll_id = None
+        win = self._fluent_menu_win
+        if win is None or not self.running:
+            return
+        try:
+            if user32.GetAsyncKeyState(VK_ESCAPE) & 0x8000:
+                self._close_fluent_menu()
+                return
+            btn_down = bool(
+                (user32.GetAsyncKeyState(VK_LBUTTON) & 0x8000)
+                or (user32.GetAsyncKeyState(VK_RBUTTON) & 0x8000)
+                or (user32.GetAsyncKeyState(VK_MBUTTON) & 0x8000)
+            )
+            now_ms = int(kernel32.GetTickCount64())
+            if btn_down and not self._fluent_menu_prev_btn and (now_ms - self._fluent_menu_opened_ms >= 140):
+                pt = POINT()
+                if user32.GetCursorPos(ctypes.byref(pt)):
+                    if not point_in_rect(int(pt.x), int(pt.y), self._fluent_menu_rect):
+                        self._close_fluent_menu()
+                        return
+            self._fluent_menu_prev_btn = btn_down
+            self._fluent_menu_poll_id = self.root.after(24, self._poll_fluent_menu_dismiss)
+        except Exception:
+            self._close_fluent_menu()
+
     def show_fluent_popup_menu(self, x_root: int, y_root: int, from_tray: bool = False) -> None:
-        """Custom modern Windows 11 Fluent-styled bilingual popup menu (EN/VI, no spaces around /)."""
+        """Custom modern Windows 11 Fluent-styled bilingual popup menu (EN/VI, zero spaces around /)."""
         self._close_fluent_menu()
         try:
             is_light = self.config.get("studio_theme") == "light"
@@ -2723,10 +2866,19 @@ class LehaVortexSuite:
             body.pack(fill="both", expand=True)
 
             bar_lbl = "Show Bar/Hiện thanh bar" if self.manual_hidden else "Hide Bar/Ẩn thanh bar"
+            tray_on = bool(self.config.get("show_tray_icon", True))
+            tray_lbl = "Hide Tray Icon/Ẩn icon khay" if tray_on else "Show Tray Icon/Hiện icon khay"
+
+            def _toggle_tray() -> None:
+                self.config["show_tray_icon"] = not bool(self.config.get("show_tray_icon", True))
+                save_config_silent(self.config)
+                self.reload_config_immediately()
+
             items: List[Optional[Tuple[str, str, str, Callable[[], None], bool]]] = [
                 ("◈", "Open Studio/Mở Studio", "Ctrl+Alt+V", lambda: self.open_settings_popup(), False),
                 ("⊞", "Magnetize Windows/Hút cửa sổ", "", lambda: self.snap.magnetize_all_windows(force_rearrange=True, include_maximized=True), False),
                 ("⊟", bar_lbl, "Ctrl+Alt+H", lambda: self.toggle_visibility(), False),
+                ("◉", tray_lbl, "", _toggle_tray, False),
                 None,
                 ("⚙", "Settings/Cài đặt", "", lambda: self.open_settings_popup("overview"), False),
                 ("↻", "Check for updates/Kiểm tra cập nhật", "", lambda: self._run_manual_update_check_async(), False),
@@ -2775,9 +2927,8 @@ class LehaVortexSuite:
                     w_item.bind("<Button-1>", lambda _e, fn=action_fn: _invoke(fn))
 
             win.bind("<Escape>", lambda _e: self._close_fluent_menu())
-            win.bind("<FocusOut>", lambda _e: self.root.after(60, self._dismiss_menu_if_unfocused))
             win.update_idletasks()
-            mw, mh = max(276, win.winfo_reqwidth()), win.winfo_reqheight()
+            mw, mh = max(284, win.winfo_reqwidth()), win.winfo_reqheight()
             _, work = SnapGridManager.get_monitor_context_from_point(x_root, y_root)
             pos_x = min(max(work.left + 8, x_root - (mw // 2 if from_tray else 0)), work.right - mw - 8)
             if from_tray:
@@ -2788,22 +2939,24 @@ class LehaVortexSuite:
                 pos_y = max(y_root + 4, bar_bottom + 4)
                 if pos_y + mh > work.bottom - 8:
                     pos_y = max(work.top + 8, work.bottom - mh - 8)
+
             win.geometry(f"{mw}x{mh}+{pos_x}+{pos_y}")
-            win.focus_force()
+            h_win = user32.GetParent(win.winfo_id()) or win.winfo_id()
+            ex_st = user32.GetWindowLongW(h_win, GWL_EXSTYLE)
+            user32.SetWindowLongW(h_win, GWL_EXSTYLE, ex_st | WS_EX_TOOLWINDOW | WS_EX_TOPMOST)
+            try:
+                pref = ctypes.c_int(DWMWCP_ROUND)
+                dwmapi.DwmSetWindowAttribute(h_win, DWMWA_WINDOW_CORNER_PREFERENCE, ctypes.byref(pref), ctypes.sizeof(pref))
+            except Exception:
+                pass
+            user32.SetWindowPos(h_win, HWND_TOPMOST, pos_x, pos_y, mw, mh, SWP_SHOWWINDOW | SWP_NOACTIVATE)
+
+            self._fluent_menu_rect = (pos_x, pos_y, pos_x + mw, pos_y + mh)
+            self._fluent_menu_opened_ms = int(kernel32.GetTickCount64())
+            self._fluent_menu_prev_btn = True
+            self._fluent_menu_poll_id = self.root.after(24, self._poll_fluent_menu_dismiss)
         except Exception as exc:
             _log_error("fluent-menu", exc)
-            self._close_fluent_menu()
-
-    def _dismiss_menu_if_unfocused(self) -> None:
-        win = self._fluent_menu_win
-        if win is None:
-            return
-        try:
-            fg = user32.GetForegroundWindow()
-            h_win = user32.GetParent(win.winfo_id()) or win.winfo_id()
-            if fg != h_win and fg != win.winfo_id():
-                self._close_fluent_menu()
-        except Exception:
             self._close_fluent_menu()
 
     # --- Built-in Update Checker & Bilingual Update Popup ---------------
@@ -3081,6 +3234,10 @@ class LehaVortexSuite:
             self.wtop.sync_live_properties()
             if not self.config.get("modules", {}).get("always_on_top", True):
                 self.wtop.hide_borders()
+            if self.config.get("show_tray_icon", True):
+                self.appbar.install_tray_icon()
+            else:
+                self.appbar.remove_tray_icon()
             if not self.config.get("modules", {}).get("desktop_bar", True):
                 self.appbar.hide()
             else:

@@ -4,6 +4,22 @@ All notable changes to **LEHA Vortex Workspace Suite** are documented in this fi
 
 ---
 
+## [v1.3.19] — 02/01/2027
+
+### Fixed
+- **Desktop Bar Right-Click Menu Not Appearing:** Replaced unreliable Tk `<FocusOut>` dismissal on `overrideredirect(True)` popups with edge-triggered outside-click + `Esc` polling (`_poll_fluent_menu_dismiss`), handled `WM_RBUTTONDOWN` on the AppBar, and applied native Windows 11 DWM rounded corners (`DWMWA_WINDOW_CORNER_PREFERENCE`) so right-clicking Desktop Bar PRO or the System Tray icon opens the Fluent menu reliably every time.
+- **PowerShell 5.1 One-Click Release Script:** Wrapped optional `git`/`gh` probes in `Invoke-NativeProbe` so fresh folders without an `origin` remote never abort on stderr under Windows PowerShell 5.1.
+
+### Added
+- **WindowTop Custom Rounded Pin Border (`PureWin32BorderOverlay`):** Replaced the jagged square Tkinter `Canvas` border with a pure Win32 Layered Window rendering 2x supersampled anti-aliased rounded corners via `UpdateLayeredWindow`, with a live **Border Corner Radius (`0px`–`24px`, default `10px`)** slider and live preview in Studio.
+- **System Tray Icon Toggle (`show_tray_icon`):** Added a live toggle in *Overview → System Integration* and in the Fluent popup menu to show or hide the taskbar tray icon cleanly at any time.
+- **Auto-Arrange on Layout Switch Toggle (`snap_auto_arrange_on_layout`):** Decoupled automatic window rearrangement during `Alt+1`–`Alt+6` layout switches into its own independent toggle (default OFF so switching grids does not unexpectedly move open windows unless enabled).
+
+### Changed
+- **Compact Master-Grade Studio UI Redesign:** Eliminated the long vertical per-desktop color list in Desktop Bar PRO (replaced by an interactive Live Bar Preview + compact single-desktop color selector), embedded inline hotkey rebinding directly on the 6 FancyZones layout cards, added a live WindowTop border/ghost preview, and tightened card grids for zero vertical clutter.
+
+---
+
 ## [v1.3.18] — 01/01/2027
 
 ### Removed

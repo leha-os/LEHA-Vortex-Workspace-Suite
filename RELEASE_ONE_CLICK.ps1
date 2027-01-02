@@ -1,13 +1,37 @@
-﻿param(
+param(
     [string]$Owner = "leha-os",
     [string]$RepoName = "LEHA-Vortex-Workspace-Suite",
     [ValidateSet("private", "public")]
     [string]$Visibility = "private"
 )
 
-$ErrorActionPreference = "Continue"
+$ErrorActionPreference = "Stop"
 $dir = $PSScriptRoot
 Set-Location -LiteralPath $dir
+
+function Invoke-NativeProbe([scriptblock]$Cmd) {
+    $prev = $ErrorActionPreference
+    $ErrorActionPreference = "Continue"
+    try {
+        $out = & $Cmd 2>$null
+        $code = $LASTEXITCODE
+        return @{ Output = ($out | Out-String).Trim(); ExitCode = $code }
+    } finally {
+        $ErrorActionPreference = $prev
+    }
+}
+
+function Invoke-NativeChecked([scriptblock]$Cmd, [string]$FailMsg) {
+    $prev = $ErrorActionPreference
+    $ErrorActionPreference = "Continue"
+    try {
+        & $Cmd
+        $code = $LASTEXITCODE
+    } finally {
+        $ErrorActionPreference = $prev
+    }
+    if ($code -ne 0) { throw "$FailMsg (exit code $code)" }
+}
 
 function Assert-Command([string]$Name, [string]$Hint) {
     if (-not (Get-Command $Name -ErrorAction SilentlyContinue)) {
@@ -19,8 +43,8 @@ Write-Host "[1/11] Checking prerequisites (git, gh, python)..." -ForegroundColor
 Assert-Command "git" "Install Git for Windows first."
 Assert-Command "gh" "Install GitHub CLI (winget install GitHub.cli) and run: gh auth login"
 
-gh auth status 1>$null 2>$null
-if ($LASTEXITCODE -ne 0) {
+$auth = Invoke-NativeProbe { gh auth status }
+if ($auth.ExitCode -ne 0) {
     throw "GitHub CLI is not authenticated. Run 'gh auth login' first, then rerun this script."
 }
 
@@ -38,18 +62,16 @@ $tag = "v$version"
 Write-Host "[2/11] Verifying project ($appName $tag)..." -ForegroundColor Cyan
 $pyCmd = if (Get-Command python -ErrorAction SilentlyContinue) { "python" } elseif (Get-Command py -ErrorAction SilentlyContinue) { "py" } else { $null }
 if ($pyCmd) {
-    & $pyCmd -m py_compile vortex_core.py vortex_suite.py
-    if ($LASTEXITCODE -ne 0) { throw "Python syntax check failed." }
-    & $pyCmd -m unittest discover -s tests -p "test_*.py" -v
-    if ($LASTEXITCODE -ne 0) { throw "Unit tests failed." }
+    Invoke-NativeChecked { & $pyCmd -m py_compile vortex_core.py vortex_suite.py } "Python syntax check failed"
+    Invoke-NativeChecked { & $pyCmd -m unittest discover -s tests -p "test_*.py" -v } "Unit tests failed"
 } else {
     Write-Host "Python not installed locally; syntax and unit tests will run on GitHub Actions." -ForegroundColor Yellow
 }
 
 $fullRepo = ""
 if (Test-Path -LiteralPath (Join-Path $dir ".git")) {
-    $remoteUrl = (git remote get-url origin 2>$null)
-    if ($remoteUrl -and ($remoteUrl -match 'github\.com[:/]([^/]+/[^/.]+?)(?:\.git)?$')) {
+    $rem = Invoke-NativeProbe { git remote get-url origin }
+    if ($rem.ExitCode -eq 0 -and ($rem.Output -match 'github\.com[:/]([^/]+/[^/.]+?)(?:\.git)?$')) {
         $fullRepo = $Matches[1]
     }
 }
@@ -67,77 +89,79 @@ if (-not $fullRepo) {
 $repoUrl = "https://github.com/$fullRepo"
 
 Write-Host "[3/11] Connecting or creating GitHub repository: $fullRepo ..." -ForegroundColor Cyan
-gh repo view $fullRepo 1>$null 2>$null
-if ($LASTEXITCODE -ne 0) {
+$repoCheck = Invoke-NativeProbe { gh repo view $fullRepo }
+if ($repoCheck.ExitCode -ne 0) {
     $visFlag = if ($Visibility -eq "public") { "--public" } else { "--private" }
-    gh repo create $fullRepo $visFlag --description "Enterprise Windows 10/11 workspace engine: 120FPS Virtual Desktop AppBar, Magnetic FancyZones, WindowTop Pro & Bilingual Studio UI."
-    if ($LASTEXITCODE -ne 0) { throw "Failed to create repository $fullRepo" }
+    Invoke-NativeChecked {
+        gh repo create $fullRepo $visFlag --description "Enterprise Windows 10/11 workspace engine: 120FPS Virtual Desktop AppBar, Magnetic FancyZones, Rounded WindowTop Pro & Bilingual Studio UI."
+    } "Failed to create repository $fullRepo"
 }
 
 if (-not (Test-Path -LiteralPath (Join-Path $dir ".git"))) {
-    git init
-    if ($LASTEXITCODE -ne 0) { throw "git init failed." }
+    Invoke-NativeChecked { git init } "git init failed"
 }
-git branch -M main
-$existingRemote = (git remote get-url origin 2>$null)
-if (-not $existingRemote) {
-    git remote add origin "$repoUrl.git"
-} elseif ($existingRemote -ne "$repoUrl.git" -and $existingRemote -ne $repoUrl) {
-    git remote set-url origin "$repoUrl.git"
+Invoke-NativeChecked { git branch -M main } "git branch -M main failed"
+
+$existingRem = Invoke-NativeProbe { git remote get-url origin }
+if ($existingRem.ExitCode -ne 0 -or -not $existingRem.Output) {
+    Invoke-NativeChecked { git remote add origin "$repoUrl.git" } "git remote add origin failed"
+} elseif ($existingRem.Output -ne "$repoUrl.git" -and $existingRem.Output -ne $repoUrl) {
+    Invoke-NativeChecked { git remote set-url origin "$repoUrl.git" } "git remote set-url origin failed"
 }
 
 Write-Host "[4/11] Syncing main branch and committing clean source files..." -ForegroundColor Cyan
-git fetch origin --tags 2>$null
-git add -A
-$status = git status --porcelain
-if ($status) {
-    git commit -m "Release $tag - Remove Quick Shell (F9/F10) and clean up codebase"
-    if ($LASTEXITCODE -ne 0) { throw "git commit failed." }
+$null = Invoke-NativeProbe { git fetch origin --tags }
+Invoke-NativeChecked { git add -A } "git add failed"
+$st = Invoke-NativeProbe { git status --porcelain }
+if ($st.Output) {
+    Invoke-NativeChecked { git commit -m "Release $tag - Fix bar right-click menu, tray toggle, layout auto-arrange toggle, rounded pin border & compact Studio UI" } "git commit failed"
 }
-git push -u origin main
-if ($LASTEXITCODE -ne 0) {
-    Write-Host "Local branch diverged from remote main; reconciling cleanly with current project files..." -ForegroundColor Yellow
-    git fetch origin main
-    git reset --soft origin/main
-    git add -A
-    if (git status --porcelain) {
-        git commit -m "Release $tag - Remove Quick Shell (F9/F10) and clean up codebase"
+
+$pushRes = Invoke-NativeProbe { git push -u origin main }
+if ($pushRes.ExitCode -ne 0) {
+    Write-Host "Reconciling local folder with remote main branch cleanly..." -ForegroundColor Yellow
+    Invoke-NativeChecked { git fetch origin main } "git fetch origin main failed"
+    Invoke-NativeChecked { git reset --soft origin/main } "git reset --soft origin/main failed"
+    Invoke-NativeChecked { git add -A } "git add failed"
+    $st2 = Invoke-NativeProbe { git status --porcelain }
+    if ($st2.Output) {
+        Invoke-NativeChecked { git commit -m "Release $tag - Fix bar right-click menu, tray toggle, layout auto-arrange toggle, rounded pin border & compact Studio UI" } "git commit failed"
     }
-    git push -u origin main
-    if ($LASTEXITCODE -ne 0) { throw "git push origin main failed." }
+    Invoke-NativeChecked { git push -u origin main } "git push origin main failed"
 }
 
 Write-Host "[5/11] Validating and pushing tag $tag ..." -ForegroundColor Cyan
-$headSha = (git rev-parse HEAD).Trim()
-$localTagSha = (git rev-list -n 1 $tag 2>$null)
-$remoteTagLine = (git ls-remote --tags origin "refs/tags/$tag" 2>$null)
-if ($localTagSha -and ($localTagSha.Trim() -ne $headSha)) {
-    throw "Tag $tag already exists locally for a different commit ($localTagSha). Increase APP_VERSION_PLAIN before releasing."
+$headSha = (Invoke-NativeProbe { git rev-parse HEAD }).Output
+$localTag = Invoke-NativeProbe { git rev-list -n 1 $tag }
+$remoteTag = Invoke-NativeProbe { git ls-remote --tags origin "refs/tags/$tag" }
+if ($localTag.ExitCode -eq 0 -and $localTag.Output -and ($localTag.Output -ne $headSha)) {
+    throw "Tag $tag already exists locally for a different commit ($($localTag.Output)). Increase APP_VERSION_PLAIN before releasing."
 }
-if ($remoteTagLine) {
-    $remoteSha = ($remoteTagLine -split "\s+")[0].Trim()
+if ($remoteTag.ExitCode -eq 0 -and $remoteTag.Output) {
+    $remoteSha = ($remoteTag.Output -split "\s+")[0].Trim()
     if ($remoteSha -ne $headSha) {
         throw "Tag $tag already exists on GitHub for a different commit ($remoteSha). Increase APP_VERSION_PLAIN before releasing."
     }
 } else {
-    if (-not $localTagSha) {
-        git tag $tag
-        if ($LASTEXITCODE -ne 0) { throw "Failed to create tag $tag" }
+    if ($localTag.ExitCode -ne 0 -or -not $localTag.Output) {
+        Invoke-NativeChecked { git tag $tag } "Failed to create tag $tag"
     }
-    git push origin $tag
-    if ($LASTEXITCODE -ne 0) { throw "Failed to push tag $tag" }
+    Invoke-NativeChecked { git push origin $tag } "Failed to push tag $tag"
 }
 
 Write-Host "[6/11] Updating repository description and topics..." -ForegroundColor Cyan
-gh repo edit $fullRepo --description "Enterprise Windows 10/11 workspace engine: 120FPS Virtual Desktop AppBar, Magnetic FancyZones, WindowTop Pro & Bilingual Studio UI." --add-topic "windows" --add-topic "windows-11" --add-topic "virtual-desktops" --add-topic "window-manager" --add-topic "fancyzones" --add-topic "always-on-top" --add-topic "productivity" --add-topic "python" 2>$null
+$null = Invoke-NativeProbe {
+    gh repo edit $fullRepo --description "Enterprise Windows 10/11 workspace engine: 120FPS Virtual Desktop AppBar, Magnetic FancyZones, Rounded WindowTop Pro & Bilingual Studio UI." --add-topic "windows" --add-topic "windows-11" --add-topic "virtual-desktops" --add-topic "window-manager" --add-topic "fancyzones" --add-topic "always-on-top" --add-topic "productivity" --add-topic "python"
+}
 
 Write-Host "[7/11] Waiting for GitHub Actions workflow run for $tag ..." -ForegroundColor Cyan
 $runId = $null
+$runUrl = ""
 for ($attempt = 0; $attempt -lt 30; $attempt++) {
     Start-Sleep -Seconds 5
-    $runsJson = gh run list -R $fullRepo --limit 10 --json databaseId,headBranch,headSha,status,conclusion,url 2>$null
-    if ($runsJson) {
-        $runs = $runsJson | ConvertFrom-Json
+    $runsProbe = Invoke-NativeProbe { gh run list -R $fullRepo --limit 10 --json databaseId,headBranch,headSha,status,conclusion,url }
+    if ($runsProbe.ExitCode -eq 0 -and $runsProbe.Output) {
+        $runs = $runsProbe.Output | ConvertFrom-Json
         $match = $runs | Where-Object { $_.headBranch -eq $tag -or $_.headSha -eq $headSha } | Select-Object -First 1
         if ($match) {
             $runId = $match.databaseId
@@ -152,9 +176,14 @@ if (-not $runId) {
 }
 
 Write-Host "[8/11] Watching workflow execution until completion..." -ForegroundColor Cyan
+$prev = $ErrorActionPreference
+$ErrorActionPreference = "Continue"
 gh run watch $runId -R $fullRepo --exit-status
-if ($LASTEXITCODE -ne 0) {
+$watchCode = $LASTEXITCODE
+$ErrorActionPreference = $prev
+if ($watchCode -ne 0) {
     Write-Host "Workflow FAILED: $runUrl" -ForegroundColor Red
+    $ErrorActionPreference = "Continue"
     gh run view $runId -R $fullRepo --log-failed
     throw "GitHub Actions build failed. See $runUrl (no EXE was downloaded)."
 }
@@ -166,9 +195,9 @@ $setupName = "LEHA_Vortex_Workspace_Suite_v${version}_Setup.exe"
 $setupDest = Join-Path $downloadDir $setupName
 $sumsDest = Join-Path $downloadDir "SHA256SUMS.txt"
 
-gh release download $tag -R $fullRepo -p $setupName -p "SHA256SUMS.txt" -D $downloadDir --clobber
-if ($LASTEXITCODE -ne 0 -or -not (Test-Path -LiteralPath $setupDest)) {
-    throw "Failed to download $setupName from Release $tag."
+Invoke-NativeChecked { gh release download $tag -R $fullRepo -p $setupName -p "SHA256SUMS.txt" -D $downloadDir --clobber } "Failed to download $setupName from Release $tag"
+if (-not (Test-Path -LiteralPath $setupDest)) {
+    throw "Downloaded Setup EXE missing at $setupDest"
 }
 
 Write-Host "[10/11] Verifying Setup EXE SHA256 checksum..." -ForegroundColor Cyan
@@ -192,4 +221,3 @@ Write-Host "SHA256        : $actualHash (VERIFIED)" -ForegroundColor Green
 Write-Host "Release URL   : $releaseUrl" -ForegroundColor Cyan
 Write-Host "Social Preview: Upload docs\assets\social-preview.png manually in GitHub Repo Settings -> Social preview." -ForegroundColor Yellow
 Write-Host "=================================================================" -ForegroundColor Green
-
