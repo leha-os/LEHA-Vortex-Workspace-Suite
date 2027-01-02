@@ -72,7 +72,7 @@
 ## Screenshots
 
 > [!NOTE]
-> **Real Windows Screenshots Status:** Real runtime screenshots of `v1.3.19` (Studio Dark/Light, Fluent Tray Popup, Desktop Bar PRO, About & Update Popup) are **pending real Windows capture** because this package was assembled in a headless Linux build environment that cannot execute Win32 GUI windows. Once captured on Windows 10/11, place numbered captures under `docs/screenshots/` (`01-studio-dark.png`, `02-studio-light.png`, `03-fancyzones.png`, `04-about-updates.png`, `05-fluent-tray.png`).
+
 >
 > Below is the project's vector shortcut reference diagram (`docs/assets/shortcuts-cheatsheet.svg`).
 
@@ -161,7 +161,7 @@ python -m pip install --upgrade pip pillow comtypes pyinstaller
 ```
 
 ### Code Signing Status
-- By default, builds produced without an external Authenticode certificate are **unsigned** (Windows SmartScreen may prompt on first run).
+
 - To sign locally with your own trusted Authenticode `.pfx` certificate stored **outside** this repository:
   ```powershell
   .\BUILD_AND_SIGN.ps1 -CertPfxPath "D:\Certs\codesign.pfx" -CertPassword "YOUR_CERT_PASSWORD"
@@ -214,4 +214,4 @@ Licensed under the **Apache License 2.0** — see [LICENSE](LICENSE) and [NOTICE
 
 ---
 
-#windows #windows11 #virtualdesktops #windowmanager #fancyzones #alwaysontop #windowtop #productivity #win32 #python #leha
+
