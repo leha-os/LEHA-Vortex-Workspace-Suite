@@ -4,7 +4,7 @@
 
 # LEHA Vortex Workspace Suite
 
-**Enterprise-grade Windows 10/11 workspace engine — 120FPS Virtual Desktop AppBar, Per-Desktop Magnetic FancyZones, Z-Order Accurate WindowTop Pro, Fluent System Tray Menu, and Bilingual EN/VI Studio UI.**
+**Windows 10/11 workspace engine — 120FPS Virtual Desktop AppBar, Per-Desktop Magnetic FancyZones, Z-Order Accurate WindowTop Pro, Fluent System Tray Menu, and Bilingual EN/VI Studio UI.**
 
 <img src="docs/assets/hero-banner.svg" alt="LEHA Vortex Workspace Suite Hero Banner" width="100%" />
 
@@ -49,7 +49,7 @@
 
 ## Overview
 
-**LEHA Vortex Workspace Suite** (`v1.3.19`, by LEHA) is a fast, offline-first Windows 10/11 workspace engine built on pure 64-bit Win32 APIs (`ctypes`, GDI+ DIBSection, DWM, and Shell COM). It unifies three lean desktop productivity engines behind a modern bilingual (`EN/VI`) Retina Studio interface and a custom Windows 11 Fluent system tray popup—with zero telemetry and persistent AppData settings.
+**LEHA Vortex Workspace Suite** (`v1.3.19`) is a fast, offline-first Windows 10/11 workspace engine built on pure 64-bit Win32 APIs (`ctypes`, GDI+ DIBSection, DWM, and Shell COM). It unifies three lean desktop productivity engines behind a modern bilingual (`EN/VI`) Retina Studio interface and a custom Windows 11 Fluent system tray popup—with zero telemetry and persistent AppData settings.
 
 ---
 
@@ -61,11 +61,11 @@
 
 <br/>
 
-- 🧭 **Desktop Bar PRO (120FPS Win32 AppBar):** Zero-flicker layered AppBar with direct COM virtual desktop switching (`IVirtualDesktopManagerInternal`), live per-desktop window count badges, auto-fit pills for 10+ desktops, 6 curated color presets, and an active **Zero-Overlap Guard** (`ABN_POSCHANGED`, `TaskbarCreated`, work-area watchdog).
-- 🧲 **Magnetic FancyZones & Universal Magnet Mode:** 6 customizable layout slots (`Alt+1`–`Alt+6`) scoped per virtual desktop and per monitor, 2–4 zone magnetic merging, **Sticky-Edge Coupled Neighbor Resize**, visual Split/Draw Layout Editor, and Dual-Engine drag detection for Electron, Chromium, UWP, and custom-titlebar apps—while respecting maximized windows.
+- **Desktop Bar PRO (120FPS Win32 AppBar):** Zero-flicker layered AppBar with direct COM virtual desktop switching (`IVirtualDesktopManagerInternal`), live per-desktop window count badges, auto-fit pills for 10+ desktops, 6 curated color presets, and an active **Zero-Overlap Guard** (`ABN_POSCHANGED`, `TaskbarCreated`, work-area watchdog).
+- **Magnetic FancyZones & Universal Magnet Mode:** 6 customizable layout slots (`Alt+1`–`Alt+6`) scoped per virtual desktop and per monitor, 2–4 zone magnetic merging, **Sticky-Edge Coupled Neighbor Resize**, visual Split/Draw Layout Editor, and Dual-Engine drag detection for Electron, Chromium, UWP, and custom-titlebar apps—while respecting maximized windows.
 - 📌 **WindowTop Pro (Z-Order Accurate Pin Border):** Pin any window Always-On-Top (`Alt+T`) with a pure Win32 anti-aliased **custom-rounded border** (`0px`–`24px` radius) strictly anchored immediately above its target window (`GW_HWNDPREV`) with virtual-desktop and occlusion checks so borders never leak onto unrelated windows. Includes live opacity control (`Alt+Shift+Up` and `Alt+Shift+Down`) and Ghost Click-Through Mode (`Alt+G`).
-- 🎨 **Modern Fluent System Tray & Bilingual Studio UI:** Custom Windows 11 Fluent Dark/Light popup menu on both Desktop Bar PRO and the toggleable System Tray icon, plus a compact Studio UI (`Ctrl+Alt+V`) featuring live Desktop Bar and WindowTop previews, inline layout hotkey rebinding, and `Bilingual/Song ngữ` (`EN/VI`), `English`, and `Tiếng Việt` modes.
-- 🔄 **Built-In Update Checker & Settings Backup:** Asynchronous startup update check (5s after launch, every 24h) with bilingual update popup, SHA256 verification before installing downloaded setups, `%APPDATA%` persistence across updates, and one-click JSON backup/restore.
+- **Modern Fluent System Tray & Bilingual Studio UI:** Custom Windows 11 Fluent Dark/Light popup menu on both Desktop Bar PRO and the toggleable System Tray icon, plus a compact Studio UI (`Ctrl+Alt+V`) featuring live Desktop Bar and WindowTop previews, inline layout hotkey rebinding, and `Bilingual/Song ngữ` (`EN/VI`), `English`, and `Tiếng Việt` modes.
+- **Built-In Update Checker & Settings Backup:** Asynchronous startup update check (5s after launch, every 24h) with bilingual update popup, SHA256 verification before installing downloaded setups, `%APPDATA%` persistence across updates, and one-click JSON backup/restore.
 
 ---
 
